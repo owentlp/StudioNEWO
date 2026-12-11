@@ -67,7 +67,8 @@
     { href:"photography.html", label:"Photography", on:false },
     { href:"materials.html",   label:"Materials",   on:true  },
     { href:"about.html",       label:"About",       on:true  },
-    { href:"contact.html",     label:"Contact",     on:true  }
+    { href:"contact.html",     label:"Contact",     on:true  },
+    { href:"ntv/",             label:"NTV",         on:true  }   // 11 Dec 2026 (Owen: "it should be in the menu"); opens on its code box
   ];
 
   function esc(s){ return (s == null ? "" : String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -129,7 +130,7 @@
       "js/projects-data.js?v=39",
       "js/image-sizes.js?v=10",
       "js/main.js?v=9",
-      "js/menu.js?v=76",
+      "js/menu.js?v=77",
       "js/theme.js?v=1",
       "js/loader3d.js?v=20",
       "js/loader3d-core.js?v=2",
