@@ -71,6 +71,9 @@ video::cue{font-family:system-ui,sans-serif;font-weight:600;line-height:1.25;col
 /* the lock: a real input (for the phone keyboard) laid over the drawn code box; its own letters are not shown */
 #code{position:fixed;z-index:6;background:transparent;border:0;outline:0;color:transparent;caret-color:var(--fg);font:16px monospace;text-transform:uppercase;letter-spacing:.3em;padding:0 .5em}
 #code[hidden]{display:none}
+/* the loading mark: the site's tumbling logo, drawn in the scheme's colour with raster lines and a glow */
+#ld{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+#ld[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -78,6 +81,7 @@ video::cue{font-family:system-ui,sans-serif;font-weight:600;line-height:1.25;col
 <iframe id="emb" hidden referrerpolicy="strict-origin" allow="autoplay; fullscreen; encrypted-media" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
 <svg id="hud"></svg>
 <svg id="xh"></svg>
+<canvas id="ld" hidden></canvas>
 <div id="capbox" hidden></div>
 <div id="hit"></div>
 <input id="code" hidden type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" aria-label="Code">
@@ -95,12 +99,19 @@ const GL = {"A":"0,0 0,4 2,6 4,4 4,0|0,3 4,3","B":"0,0 0,6 3,6 4,5 4,4 3,3 0,3|3
 // V and W (Owen, 11 Dec 2026): small flat bottoms on the baseline, as U, instead of points that dipped below it
 const SX = 1.25;  // fv=w: the wide stroke font
 let W, H, RH, adv, pv, ph, CH, fw, sw, MG, K, NARROW = false, PHONE = false;
+// CRT safe mode (key O, off until he presses it; Owen, 11 Dec 2026): the whole HUD sits inside a margin (OX, OY: the tube
+// cuts the edges off) and the letters are bigger. Key T steps the letter size on its own. Both are kept on the device.
+const SAFE_PCT = 6, SAFE_BIG = 1.35, SIZES = [1, 1.2, 1.4, 1.7];
+let OX = 0, OY = 0, safeOn = !!store.get('safe', false), bigI = store.get('big', 0);
 function metrics() {
-  W = innerWidth; H = innerHeight;
+  OX = safeOn ? Math.round(innerWidth * SAFE_PCT / 100) : 0; OY = safeOn ? Math.round(innerHeight * SAFE_PCT / 100) : 0;
+  W = innerWidth - 2 * OX; H = innerHeight - 2 * OY;
+  for (const e of [HUD, XH]) Object.assign(e.style, { left: OX + 'px', top: OY + 'px', width: W + 'px', height: H + 'px' });
   RH = Math.max(10, Math.round(Math.min(H, W * .9) * 13 / 960));  // one letter size, from the screen height (13 px at 960)
   PHONE = coarse && Math.min(W, H) < 600;  // a phone (Owen, 11 Dec 2026: smaller on a phone, guide of 3 channels)
   if (PHONE) RH = Math.max(8, Math.round(Math.min(W, H) * .022));
   else if (coarse) RH = Math.max(RH, 12, Math.round(Math.min(W, H) * .03));  // a tablet: letters a finger can read
+  RH = Math.round(RH * (SIZES[bigI] || 1) * (safeOn ? SAFE_BIG : 1));
   adv = RH * SX; pv = Math.round(RH * .6); ph = Math.round(RH * .5); CH = RH + 2 * pv;
   if (coarse) { const min = PHONE ? 28 : Math.min(44, Math.floor(H / 9)); if (CH < min) { pv = Math.round((min - RH) / 2); CH = RH + 2 * pv } }  // rows a finger can hit
   NARROW = W < 700;  // a phone held upright: wider channel names in the guide, the time line on its own row
@@ -292,7 +303,13 @@ function bottomRow() {  // LIVE or STOPPED, the title in a soft box, season and 
   } else SCRUB = null;
   s += plain(tx, ty, tm);
   BTOP = ty - TPY;
+  if (coarse) {  // a phone or tablet has no keys: GUIDE, CC and FULL as cells, right, above the bottom row (Owen, 11 Dec 2026)
+    const y = BTOP - CH - Math.round(RH * .5), bw2 = Math.max(tw('GUIDE') + 2 * ph, 52); let x = W - MG;
+    for (const [t, id, act, on] of [['FULL', 'bfull', fullscreen, !!document.fullscreenElement], ['CC', 'bcc', ccToggle, cc], ['GUIDE', 'bguide', guideToggle, mode === 'guide']]) { x -= bw2; s += cell({ x, y, w: bw2, t, id, act, m: on ? 's' : '' }) }
+    BTOP = y;
+  }
   if (msg && Date.now() < msgT) s += plain(MG, BTOP - CH - RH * .5, msg, '');
+  else if (curItem?.credit) s += plain(MG, BTOP - CH - RH * .5, up('Video: ' + curItem.credit), 'd');  // a free licence asks for the maker's name
   return s;
 }
 let BTOP = 0;  // the top of the bottom row (one row, or two on a phone held upright): captions and lists stay above it
@@ -379,7 +396,7 @@ function lockDraw() {  // NTV, the code box (the letters typed, drawn in the str
   const ow = Math.max(tw('OPEN') + 4 * ph, coarse ? 88 : 0), ox = (W - ow) / 2, oy = y + CH + RH;
   s += cell({ x: ox, y: oy, w: ow, t: 'OPEN', id: 'open', act: () => tryCode() });
   if (lockMsg) s += plain(W / 2, oy + CH + RH, lockMsg, 'lv', 'middle');
-  Object.assign(codeIn.style, { left: bx + 'px', top: y + 'px', width: bw + 'px', height: CH + 'px' });
+  Object.assign(codeIn.style, { left: bx + OX + 'px', top: y + OY + 'px', width: bw + 'px', height: CH + 'px' });
   HUD.setAttribute('viewBox', `0 0 ${W} ${H}`);
   HUD.innerHTML = defs() + `<g filter="url(#${SC.f})" style="stroke-width:${fx(fw)}px;opacity:var(--hop)"><style>#hud .t{stroke-width:${fx(sw)}px}#hud .t.k{stroke-width:${fx(sw * 1.45)}px}</style>${s}</g>`;
 }
@@ -401,14 +418,14 @@ async function loadChannels() {
   let d; try { d = await getJSON(DATA + 'index.json?h=' + Math.floor(Date.now() / 3.6e6)) } catch { building = 'LINE-UP NOT LOADING'; draw(); return setTimeout(loadChannels, 5000) }
   building = ''; FMT = d.formats || {}; EST = d.est || {}; CAPS = d.caps || {}; BUILT = d.built || '';
   all = d.channels.map((r, id) => ({ id, name: r.n, cat: r.c, sub: r.s, kind: KIND[r.k] || 'archive', best: r.b, score: r.sc, fmt: r.f || 'any',
-    tone: r.t, ads: r.ad, series: r.ser, items: r.ni, d: r.d, url: r.u, shuffle: r.sh, ext: r.k === 'x', nfb: r.k === 'n', yt: r.k === 'y' }));
+    tone: r.t, ads: r.ad, series: r.ser, items: r.ni, d: r.d, url: r.u, shuffle: r.sh, ext: r.k === 'x', reel: !!r.rl, nfb: r.k === 'n', yt: r.k === 'y' }));
   order = d.order || []; subOrder = d.sub_order || {}; subRank = d.sub_rank || {}; page2 = d.page2 || []; adsCat = d.ads_cat || 'With Ads';
   // The PC's order throughout (quality build): its category order (Black & White and With Ads last), and a
   // category it does not list just before page 2
   const have = [...new Set(all.map(c => c.cat))], extra = have.filter(c => !order.includes(c));
   cats = order.filter(c => have.includes(c));
   const p2 = cats.findIndex(c => page2.includes(c)); cats.splice(p2 < 0 ? cats.length : p2, 0, ...extra);
-  if (!cats.includes(cat)) cat = cats.find(c => c === 'TV Shows') || cats[0];
+  if (!cats.includes(cat)) cat = cats.find(c => c === 'Mixes') || cats[0];
   catPage = pageOf(cat);
   guideNow();
   draw(); loadGuide(cat);
@@ -418,7 +435,7 @@ async function loadChannels() {
 let subRank = {};
 function chansOf(k) {  // a category's channels: groups best first (sub_rank, Best of first), and the PC's own order inside each
   const so = subRank[k] || subOrder[k] || [], si = s => { const i = so.indexOf(s); return i < 0 ? 999 : i };
-  return all.filter(c => c.cat === k).map((c, i) => [c, i]).sort((a, b) => si(a[0].sub) - si(b[0].sub) || a[1] - b[1]).map(x => x[0]);
+  return all.filter(c => c.cat === k).map((c, i) => [c, i]).sort((a, b) => si(a[0].sub) - si(b[0].sub) || !!a[0].nfb - !!b[0].nfb || a[1] - b[1]).map(x => x[0]);
 }
 const bestOf = k => all.find(c => c.cat === k && c.best);  // the category's default mix ("Best of Movies")
 async function loadGuide(k) {  // the guide's cells for one category, made here (schedule), six channels at a time
@@ -443,8 +460,19 @@ function rnd(seed) {  // a seeded random number (FNV hash into mulberry32): the 
   return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 }
 const shuffleIn = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+// Quality over quantity (Owen, 11 Dec 2026): a mix plays the better part of its list only (the PC's score: KEEP of it, at
+// least KEEP_MIN reels; all of it stays in the tree). A reel that would not start on this device sits out for a week.
+const KEEP = .6, KEEP_MIN = 24, SLOW = store.get('slow', {});
+const slowMark = it => { if (!it?.ident) return; SLOW[it.ident] = Date.now(); for (const k in SLOW) if (Date.now() - SLOW[k] > 6048e5) delete SLOW[k]; store.set('slow', SLOW) };
+function choice(c, items) {
+  if (c.series) return items;
+  let a = items;
+  if (!c.ext && !c.nfb && a.length > KEEP_MIN && a.some(x => x.s != null)) a = a.slice().sort((x, y) => (y.s ?? -99) - (x.s ?? -99)).slice(0, Math.max(KEEP_MIN, Math.ceil(a.length * KEEP)));
+  const ok = a.filter(x => !(Date.now() - SLOW[x.i] < 6048e5));
+  return ok.length >= 5 ? ok : a;
+}
 async function entries(c) {  // the channel's items as guide entries {t, sxe, ident, file, mins, key (series group), seen}
-  const items = await listOf(c);
+  const items = choice(c, await listOf(c));
   if (c.nfb || c.ext) return items.map(x => ({ t: x.t, sxe: '', ident: x.i, file: '', mins: x.m || 10, key: x.i, seen: 0 }));
   const known = items.map(x => x.m || learnt(x.i)[0]).filter(Boolean).sort((a, b) => a - b);
   const guess = known.length >= 3 ? known[known.length >> 1] : EST[c.fmt] || 30;
@@ -481,6 +509,12 @@ function layCells(fwd, bwd, anchor, start, end) {
 const SCHED = store.get('sched', {});  // {day, a: {channel: anchor}}
 async function schedule(c) {
   const now = Date.now() / 1000, day = dayStart(now);
+  if (c.reel) {  // a B-roll mix runs from its best clip on, whenever it is tuned: no clock, one cell an hour
+    const t = (await listOf(c)).length + ' clips, best first', cells = [];
+    for (let s = now - now % 3600 - 7200; s < day + AHEAD; s += 3600) cells.push({ s, d: 3600, t, x: '', id: '', f: '' });
+    G.cache[c.name] = { at: Date.now(), day, cells, series: true };
+    return cells;
+  }
   if (SCHED.day !== day) { SCHED.day = day; SCHED.a = {} }
   const anchor = SCHED.a[c.name] || (SCHED.a[c.name] = now - now % 1800);
   store.set('sched', SCHED);
@@ -635,7 +669,7 @@ function meta(ident) {  // one archive.org metadata request per item, kept for t
     const subs = m.files.map(f => f.name || '').filter(n => /\.(srt|vtt)$/i.test(n));
     files.sort((a, b) => natCmp(a.name, b.name));
     learn(ident, files.length === 1 && files[0].length ? Math.round(files[0].length / 60) : 0, files.length);
-    return { files, md, subs, qual, fall, light };
+    return { files, md, subs, qual, fall, light, node: m.d1 && m.dir ? 'https://' + m.d1 + m.dir + '/' : '' };
   });
   metaC.set(ident, p); p.catch(() => metaC.delete(ident));
   if (metaC.size > 400) metaC.delete(metaC.keys().next().value);
@@ -673,6 +707,7 @@ function reelOf(c, x, m, f) {  // the reel for one file: the copy to play, its l
   const it = { ident: x.i, url: dl(x.i, play), file: name, title: x.t || String(m.md.title || x.i), year: x.y || String(m.md.year || m.md.date || '').slice(0, 4),
     mins: f.length ? Math.round(f.length / 60) : (m.files.length === 1 ? x.m : null) || null, parts: m.files.length, rate: (m.qual[play] || q)[1], score: Math.round(q[2] * 10) / 10,
     subs: sub && !asr ? sub : null, subs_asr: sub && asr ? sub : null, tone: (x.tf && x.tf[name]) || c.tone, ch: c.name, page: 'https://archive.org/details/' + x.i };
+  if (m.node) it.node = m.node + play.split('/').map(enc).join('/');
   if (play !== name) it.copy = play;
   else { if (lite) it.light = dl(x.i, lite); if (m.fall[name]) it.fall = dl(x.i, m.fall[name]) }  // fall: archive.org's own h.264 copy, if the uploader's will not play
   const code = (m.files.length > 1 && codeOf(pretty(name))) || x.x; if (code) it.sxe = code;
@@ -705,7 +740,7 @@ async function nextFileOf(c, x, file) {  // the episode after this file in the s
   const m = await meta(x.i), fs = toned(c, x, m), j = fs.findIndex(f => f.name === file);
   return j > -1 && fs[j + 1] ? reelOf(c, x, m, fs[j + 1]) : null;
 }
-const extItem = x => ({ ident: x.i, url: x.u, title: x.t, year: x.y, mins: x.m, parts: 1, file: String(x.u).split('/').pop(), subs: x.c || null, ext: true });
+const extItem = x => ({ ident: x.i, url: x.u, title: x.t, year: x.y, mins: x.m, parts: 1, file: String(x.u).split('/').pop(), subs: x.c || null, credit: x.a || '', ext: true });
 const recent = {}, badSet = new Set();
 const pickFrom = a => a[Math.floor(Math.random() * a.length)];
 function sample(a, n) { const b = a.slice(), out = []; while (b.length && out.length < n) out.push(b.splice(Math.floor(Math.random() * b.length), 1)[0]); return out }
@@ -715,7 +750,7 @@ function noRepeat(c, items) {  // a channel's recent picks are left out until ha
 }
 function remember(c, ident, n) { const rec = recent[c.name] ||= [], keep = Math.min(40, n >> 1); rec.push(ident); while (rec.length > keep) rec.shift() }
 async function archPick(c, band, fresh) {  // a random reel of the channel that fits its band, three looked up at a time
-  const items = await listOf(c); if (!items.length) return null;
+  const items = choice(c, await listOf(c)); if (!items.length) return null;
   const bk = String(band);
   let pool = noRepeat(c, items).filter(x => !badSet.has(x.i + '|' + bk));
   if (fresh) { const f = pool.filter(x => !seenCount(x.i)); if (f.length) pool = f }  // a tune: something not watched here first
@@ -727,7 +762,8 @@ async function archPick(c, band, fresh) {  // a random reel of the channel that 
   }
   return null;
 }
-async function extPick(c, band) {  // NASA, Wikimedia Commons: the file is in the list
+async function extPick(c, band, after) {  // NASA, Wikimedia Commons, the hand-picked mixes: the file is in the list
+  if (c.reel) { const a = choice(c, await listOf(c)), i = after ? a.findIndex(x => x.i === after) + 1 : 0; return a.length ? extItem(a[i % a.length]) : null }  // in order, best first, round and round
   const items = (await listOf(c)).filter(x => !band || !x.m || (band[0] <= x.m && x.m <= band[1]));
   if (!items.length) return null;
   const x = pickFrom(noRepeat(c, items)); remember(c, x.i, items.length);
@@ -809,13 +845,13 @@ async function reelFor(c, req) {  // the site's /api/archive: what plays next on
     return x ? itemPicked(c, x, req.file) : null;
   }
   const p = await planned(c, req); if (p) return p;
-  if (req.seq && req.after) {
+  if (req.seq && req.after && !c.ext) {
     const x = (await listOf(c)).find(q => q.i === req.after);
     const it = x && await nextFileOf(c, x, req.af).catch(() => null);
     if (it) return Object.assign(it, { picked: true });
   }
   if (c.shuffle) return shuffleNext(c);
-  if (c.ext) return extPick(c, null);
+  if (c.ext) return extPick(c, null, req.after);
   return archPick(c, FMT[c.fmt] || null, !!req.tune);
 }
 
@@ -882,19 +918,69 @@ function pickTracks() {
 
 // The guide's cell on now for a channel (a mix plays what the guide shows; a series channel plays in order)
 function cellNow(c) { const g = G.cache[c.name], now = Date.now() / 1000; if (!g || g.series) return null; const j = (g.cells || []).findIndex(q => q.s <= now && now < q.s + q.d); return j < 0 ? null : { g, j } }
+// A tune starts the reel from its beginning. The PC joins the show part way, as its guide has it; from the site that
+// needs a second jump through archive.org's slow servers (3 s more, measured 11 Dec 2026). true: join part way again.
+const JOIN = false;
+const sendsCors = u => /^https:\/\/(upload\.wikimedia\.org|images-assets\.nasa\.gov)\//.test(u);
+// A second, hidden player. It loads ahead: the next reel near the end of this one, the channel the guide's cursor rests
+// on, and, when a reel is slow to start, another one beside it (whichever is ready first plays). The browser keeps what it
+// loaded, so the same address then starts at once on the real player.
+const wv = document.createElement('video'); wv.muted = true; wv.preload = 'auto'; wv.playsInline = true;
+let warmed = null;  // {src, it, ch, at}
+function warm(it, ch) {
+  const src = srcOf(it); if (warmed?.src === src) return;
+  if (sendsCors(src)) wv.crossOrigin = 'anonymous'; else wv.removeAttribute('crossorigin');
+  warmed = { src, it, ch, at: Date.now() }; wv.src = src;
+}
+function warmOff() { warmed = null; wv.removeAttribute('src'); wv.load() }
+let restAt = '';
+setInterval(async () => {
+  if (locked || document.hidden) return;
+  // near the end of a reel: the next one
+  if (nextItem && cur?.kind === 'archive' && !v.paused && v.duration - v.currentTime < 60 && !starved(10)) return warm(nextItem, nextItem.ch);
+  // the guide's cursor rests on another channel
+  const c = mode === 'guide' && showing() ? guideRows()[G.at] : null, k = c ? c.name : '';
+  if (!c || k !== restAt) { restAt = k; return }
+  if (c === cur || c.kind !== 'archive' || c.shuffle || warmed?.ch === k || starved(10)) return;
+  warmed = { src: '', ch: k, at: Date.now() };
+  try {
+    const cn = cellNow(c), q = cn && cn.g.cells[cn.j], it = await reelFor(c, q ? { item: q.id, file: q.f } : { tune: 1 });
+    if (it && warmed?.ch === k && restAt === k) { if (q) it.guide = { name: k, j: cn.j, s: q.s }; warm(it, k); warmed.tune = true }
+  } catch {}
+}, 700);
+function backup(c, t, item, how, errs) {  // the reel has not started in 5 s: another beside it, or (he chose this one) its file server straight
+  const own = how.picked || c.series || item.resume || c.reel;
+  (async () => {
+    let it = null, src = '';
+    if (own) { if (!item.node || item.alt) return; src = item.node; wv.removeAttribute('crossorigin'); warmed = { src, at: Date.now() }; wv.src = src }
+    else {
+      for (let i = 0; i < 3 && (!it || it.ident === item.ident); i++) it = await (c.shuffle ? shuffleNext(c) : c.ext ? extPick(c, null, item.ident) : archPick(c, FMT[c.fmt] || null, true)).catch(() => null);
+      if (!it || it.ident === item.ident || t !== token || v.readyState >= 3) return;
+      it.ch = c.name; warm(it, c.name);
+    }
+    const mine = warmed, look = setInterval(() => {
+      if (t !== token || warmed !== mine || v.readyState >= 3) { clearInterval(look); if (warmed === mine && t === token) warmOff(); return }
+      if (wv.readyState < 3) return;
+      clearInterval(look);
+      if (own) { item.alt = src; return resumeAt(t, src, true) }
+      slowMark(item); nextItem = it; next(c, t, errs);
+    }, 250);
+  })();
+}
 async function playArchive(c, t, how, errs = 0) {
   let item = null, t0 = 0, fromGuide = null;
   if (how.preset) item = how.preset;
   else if (!how.cell && nextItem && nextItem.ch === c.name && how.next) item = nextItem;
   nextItem = null;
+  if (!item && warmed?.tune && warmed.ch === c.name && warmed.it && !how.next && !how.picked && Date.now() - warmed.at < 6e5 && (!how.cell || how.cell.j === warmed.it.guide?.j)) item = warmed.it;
   if (!item && !how.cell && !how.next && !how.picked && !G.cache[c.name] && !c.shuffle && !c.ext) {
     try { await schedule(c) } catch {}
     if (t !== token) return;
   }
   if (!item) {
-    let req = {}, cn = how.cell || (!how.next && !how.picked ? cellNow(c) : null);
+    let req = {}, cn = c.reel ? null : how.cell || (!how.next && !how.picked ? cellNow(c) : null);
     if (how.picked) req = { item: how.picked.ident, file: how.picked.file };
-    else if (cn) { const q = cn.g.cells[cn.j]; req = { item: q.id, file: q.f }; fromGuide = { name: c.name, j: cn.j, s: q.s }; if (how.join !== false) t0 = Math.max(0, Date.now() / 1000 - q.s) }
+    else if (cn) { const q = cn.g.cells[cn.j]; req = { item: q.id, file: q.f }; fromGuide = { name: c.name, j: cn.j, s: q.s }; if (JOIN && how.join !== false) t0 = Math.max(0, Date.now() / 1000 - q.s) }
     else if (how.next && curItem?.picked && curItem.ch === c.name) req = { seq: 1, after: curItem.ident, af: curItem.file || '' };
     else if (how.next && curItem?.ch === c.name) req = { after: curItem.ident, af: curItem.file || '' };
     else req = { tune: 1 };
@@ -908,7 +994,7 @@ async function playArchive(c, t, how, errs = 0) {
   if (item.mins && t0 > item.mins * 60 * .9) t0 = 0;  // the guide's guess at a length ran past the real one: from the start
   delete item.start; curItem = item;
   v.querySelectorAll('track').forEach(x => x.remove());
-  const cors = !!item.ext;  // NASA and Commons send CORS: their frames can be read (auto-crop); archive.org's file servers do not
+  const cors = sendsCors(srcOf(item));  // NASA and Commons send CORS: their frames can be read (auto-crop); archive.org's file servers do not
   if (cors) v.crossOrigin = 'anonymous'; else v.removeAttribute('crossorigin');
   v.src = srcOf(item);
   stall = { t, item, at: 0, seekAt: 0, last: 0, log: [], told: false };
@@ -916,14 +1002,15 @@ async function playArchive(c, t, how, errs = 0) {
   if (t0 > 5) v.addEventListener('loadedmetadata', () => { if (t === token) v.currentTime = Math.min(t0, (v.duration || 1e9) - 5) }, { once: true });
   clearTimeout(timer);
   // the uploader's file has shown nothing in 10 s: archive.org's own copy of it (always plays), else the next reel at 25 s
+  setTimeout(() => { if (t === token && v.readyState < 3 && errs < 4) backup(c, t, item, how, errs) }, 5000);
   timer = setTimeout(() => {
     if (t !== token || v.readyState >= 3 || v.paused) return;
     if (item.fall && !item.alt && v.readyState < 1) { item.alt = item.fall; return resumeAt(t, srcOf(item), true) }
-    timer = setTimeout(() => { if (t === token && v.readyState < 3 && !v.paused) next(c, t, errs + 1) }, 15000);
+    timer = setTimeout(() => { if (t === token && v.readyState < 3 && !v.paused) { slowMark(item); next(c, t, errs + 1) } }, 15000);
   }, 10000);
   v.onplaying = () => { if (t !== token) return; clearTimeout(timer); msg = ''; draw(); if (!nextItem) prefetch(c, t) };
   v.onended = () => { if (t !== token) return; next(c, t, 0) };
-  v.onerror = () => { if (t !== token) return; if (item.fall && !item.alt) { item.alt = item.fall; return resumeAt(t, srcOf(item), true) } errs < 4 ? next(c, t, errs + 1) : say('Could not play this reel', 8000) };
+  v.onerror = () => { if (t !== token) return; if (item.fall && !item.alt) { item.alt = item.fall; return resumeAt(t, srcOf(item), true) } slowMark(item); errs < 4 ? next(c, t, errs + 1) : say('Could not play this reel', 8000) };
   if (cors) cropLive(t); else cropApply();
   msg = ''; draw(); tryPlay(t);
 }
@@ -1155,7 +1242,7 @@ function capShow() {
   capBox.hidden = !text;
   if (text) {
     const r = v.getBoundingClientRect(), top = BTOP || H - CH - MG - Math.round(RH * .25);  // the bottom row's top
-    capBox.style.bottom = (innerHeight - Math.min(top - RH * .5, r.bottom - RH * .5)) + 'px';
+    capBox.style.bottom = (innerHeight - Math.min(top + OY - RH * .5, r.bottom - RH * .5)) + 'px';
     capBox.style.maxWidth = Math.min(r.width, innerWidth) * .86 + 'px';
   }
 }
@@ -1167,9 +1254,11 @@ function toVtt(raw) {  // SubRip (or WebVTT) text as WebVTT
   if (/^WEBVTT/.test(t)) return t;
   return 'WEBVTT\n\n' + t.replace(/(\d+:\d\d:\d\d)[,.](\d{1,3})/g, (_, a, b) => a + '.' + b.padEnd(3, '0'));
 }
+// one name for every copy of a film or episode (site_captions.py: stem), so captions made from one copy serve the others
+const capStem = n => String(n).replace(/\.[A-Za-z0-9]{2,4}$/, '').replace(/(\.ia|_512kb|_h264|_archive)$/i, '').toLowerCase();
 async function capLoad(item, t) {
   capStop();
-  const tries = [], made = CAPS[item.ident + '|' + item.file] || (item.copy && CAPS[item.ident + '|' + item.copy]);
+  const tries = [], made = CAPS[item.ident + '|' + item.file] || (item.copy && CAPS[item.ident + '|' + item.copy]) || CAPS[item.ident + '|~' + capStem(item.file)];
   if (handSubs(item)) tries.push(['English', capUrl(item.ident, handSubs(item))]);
   if (made) tries.push(['English (made ahead)', DATA + 'cap/' + made[0] + '.vtt']);
   if (asrSubs(item)) tries.push(['English (archive.org)', capUrl(item.ident, asrSubs(item))]);
@@ -1321,7 +1410,7 @@ function skip() {
 let mx = -1, my = -1, idle = 0;
 function cross() {  // the crosshair: the same stroke and glow as the cell lines
   XH.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  XH.innerHTML = mx < 0 ? '' : defs() + `<g filter="url(#${SC.f})" style="stroke-width:${fx(fw)}px"><path d="M0 ${fx(my)}H${W}M${fx(mx)} 0V${H}"/></g>`;
+  XH.innerHTML = mx < 0 ? '' : defs() + `<g filter="url(#${SC.f})" style="stroke-width:${fx(fw)}px"><path d="M${-OX} ${fx(my)}H${W + OX}M${fx(mx)} ${-OY}V${H + OY}"/></g>`;
 }
 function hitAt(x, y) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h.id } return null }
 function wake() { idle = Date.now(); HUD.classList.remove('idle'); XH.classList.remove('off') }
@@ -1359,7 +1448,7 @@ setInterval(() => {
   const id = hitAt(mx, my); hov = id; follow(id); draw();
 }, 100);
 HIT.addEventListener('mousemove', e => {
-  mx = e.clientX; my = e.clientY; wake(); cross();
+  mx = e.clientX - OX; my = e.clientY - OY; wake(); cross();
   if (dragging && e.buttons & 1) { dragging = 'moved'; hov = 'scrub'; return seekTo(mx) }
   const id = hitAt(mx, my); mouseHov = true;
   if (id !== hov) { hov = id; follow(id); draw() } else if (id === 'scrub') draw();  // the time under the pointer follows it
@@ -1377,21 +1466,47 @@ function tapAt(x, y) {
   if (mode === 'live') { mode = 'guide'; return draw() }  // a tap on the picture opens the menu
   playPause();  // the menu is open: a tap on the picture pauses
 }
-HIT.addEventListener('click', e => { if (dragging) return void (dragging = false); mx = e.clientX; my = e.clientY; tapAt(e.clientX, e.clientY) });
-HIT.addEventListener('mousedown', e => { if (hitAt(e.clientX, e.clientY) === 'scrub' && !faded()) { dragging = 'down'; mx = e.clientX; seekTo(mx) } });
+HIT.addEventListener('click', e => { if (dragging) return void (dragging = false); mx = e.clientX - OX; my = e.clientY - OY; tapAt(mx, my) });
+HIT.addEventListener('mousedown', e => { if (hitAt(e.clientX - OX, e.clientY - OY) === 'scrub' && !faded()) { dragging = 'down'; mx = e.clientX - OX; seekTo(mx) } });
 addEventListener('mouseup', () => { if (dragging === 'moved') setTimeout(() => dragging = false, 0); else dragging = false });
 HIT.addEventListener('dblclick', () => fullscreen());
-// Touch: swipe up and down for channel (rows in a menu), left and right to scrub (the timeline in the guide); a tap as a click
-let tx0 = 0, ty0 = 0, tt0 = 0, tFaded = false;
-HIT.addEventListener('touchstart', e => { tFaded = faded(); const p = e.touches[0]; tx0 = p.clientX; ty0 = p.clientY; tt0 = Date.now(); mx = tx0; my = ty0; mouseHov = true; hov = hitAt(mx, my); cross(); wake(); draw() }, { passive: true });
+// Touch (Owen, 11 Dec 2026): the crosshair follows a dragging finger and the cell under it lights up; lifting the finger on a
+// cell chooses it. A quick flick scrolls instead: up and down a page of rows, left and right the timeline (back, in a list).
+// On the picture (no menu) a swipe is still channel up and down and 30 s back and forward; a tap opens the guide.
+// Dragging along the progress line scrubs.
+let tx0 = 0, ty0 = 0, tt0 = 0, tFaded = false, tMoved = false, tScrub = false;
+const tp = p => [p.clientX - OX, p.clientY - OY];
+HIT.addEventListener('touchstart', e => { tFaded = faded(); [tx0, ty0] = tp(e.touches[0]); tt0 = Date.now(); tMoved = false; mx = tx0; my = ty0; mouseHov = true; hov = hitAt(mx, my); tScrub = hov === 'scrub' && !tFaded; cross(); wake(); draw() }, { passive: true });
+HIT.addEventListener('touchmove', e => {
+  [mx, my] = tp(e.touches[0]); wake(); cross();
+  if (Math.hypot(mx - tx0, my - ty0) > RH * 1.5) tMoved = true;
+  if (locked || (tFaded && mode !== 'live')) return;
+  if (tScrub) { hov = 'scrub'; return seekTo(mx) }
+  if (mode === 'live') return;
+  const id = hitAt(mx, my); if (id !== hov) { hov = id; follow(id); draw() }
+}, { passive: true });
 HIT.addEventListener('touchend', e => {
   e.preventDefault();
-  const p = e.changedTouches[0], dx = p.clientX - tx0, dy = p.clientY - ty0, big = RH * 3;
+  const [x, y] = tp(e.changedTouches[0]), dx = x - tx0, dy = y - ty0, big = RH * 3, dt = Date.now() - tt0, far = Math.max(Math.abs(dx), Math.abs(dy)) > big;
   if (tFaded && mode !== 'live') return;  // the touch only brought the faded menu back
-  if (locked || (Math.abs(dx) < big && Math.abs(dy) < big)) return tapAt(tx0, ty0);
-  if (Math.abs(dy) > Math.abs(dx)) key(dy < 0 ? 'ArrowDown' : 'ArrowUp'); else key(dx < 0 ? 'ArrowRight' : 'ArrowLeft');
+  if (locked || !tMoved) return tapAt(tx0, ty0);
+  if (tScrub) return;
+  const vert = Math.abs(dy) > Math.abs(dx);
+  if (mode === 'live') { if (far) key(vert ? (dy < 0 ? 'ArrowDown' : 'ArrowUp') : (dx < 0 ? 'ArrowRight' : 'ArrowLeft')); return }
+  if (far && dt < 350) {  // a flick
+    if (!vert) key(dx < 0 ? 'ArrowRight' : 'ArrowLeft');
+    else if (mode === 'tree') key(dy < 0 ? 'PageDown' : 'PageUp');
+    else for (let i = Math.max(1, (G.shown?.length || 3) - 1); i > 0; i--) key(dy < 0 ? 'ArrowDown' : 'ArrowUp');
+    mx = -1; return cross();
+  }
+  const id = hitAt(x, y); if (id && acts[id]) acts[id]();  // a drag: the cell the finger left is chosen
 });
-function fullscreen() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.() }
+function fullscreen() {  // an iPhone has no page fullscreen: its own video fullscreen stands in
+  if (document.fullscreenElement) return document.exitFullscreen();
+  const d = document.documentElement; if (d.requestFullscreen) d.requestFullscreen().catch(() => {}); else if (v.webkitEnterFullscreen && emb.hidden) v.webkitEnterFullscreen(); else say('Add NTV to the home screen for full screen', 5000);
+  setTimeout(draw, 300);
+}
+function guideToggle() { wake(); mode = mode === 'guide' ? 'live' : 'guide'; zone = 'grid'; if (mode === 'guide') { guideNow(); loadGuide(cat) } return draw() }
 
 // Keys: up and down channel (rows in a menu), left and right scrub 30 s (the timeline or columns in a menu), Space stop and play,
 // G guide, Enter opens the tree at the playing episode or plays the chosen cell, Esc or Backspace back; and the old hot keys
@@ -1457,7 +1572,9 @@ addEventListener('keydown', e => {
     if (mode === 'guide') { zone = 'top'; catPage = pageOf(cat); topI = Math.max(0, pageList().indexOf(cat)); hov = 'cat:' + cat; return draw() }  // first Esc: up to the menu row
     return back() }
   if (k === ' ') { e.preventDefault(); wake(); return playPause() }
-  if (l === 'g') { wake(); mode = mode === 'guide' ? 'live' : 'guide'; zone = 'grid'; if (mode === 'guide') { guideNow(); loadGuide(cat) } return draw() }
+  if (l === 'g') return guideToggle();
+  if (l === 'o') { safeOn = !safeOn; store.set('safe', safeOn); metrics(); cross(); say(safeOn ? 'CRT safe mode on' : 'CRT safe mode off', 2500); return draw() }
+  if (l === 't') { bigI = (bigI + 1) % SIZES.length; store.set('big', bigI); metrics(); say('Text size ' + (bigI + 1) + ' of ' + SIZES.length, 2500); return draw() }
   if (l === 'f') return fullscreen();
   if (l === 'm') { v.muted = !v.muted; return say(v.muted ? 'Sound off' : 'Sound on', 1500) }
   if (l === '[') return scrub(-30);
@@ -1470,6 +1587,41 @@ addEventListener('keydown', e => {
   if (l === 'r') { const p = all.filter(c => c.cat !== adsCat); return p.length && play(p[Math.floor(Math.random() * p.length)]) }
   if (l === 'e') return openTree();
 });
+// ---- the loading mark (Owen, 11 Dec 2026): the site's tumbling 3D logo (js/loader3d-core.js and -mesh.js, fetched the first
+// time it is needed) while a channel tunes or a reel waits for data; drawn in the scheme's colour, with raster lines and a glow ----
+const LD = { cv: $('#ld'), on: false, since: 0, seg: 0, t0: 0 };
+const ldNeed = () => !locked && !paused && !needClick && emb.hidden && (cur ? !v.error && (v.readyState < 3 || v.seeking) : !all.length);
+function ldInit() {
+  if (LD.init) return; LD.init = true; let n = 0;
+  for (const f of ['loader3d-core.js', 'loader3d-mesh.js']) { const sc = document.createElement('script'); sc.src = '../js/' + f; sc.onload = () => { if (++n < 2) return;
+    try { const C = window.LOADER3D_CORE; LD.gl = document.createElement('canvas'); LD.r = C.createRenderer(LD.gl, C.decodeMesh(window.LOADER3D_MESH)); LD.T = C.makeTumble(); LD.C = C } catch {} }; document.head.appendChild(sc) }
+}
+function ldFrame(now) {
+  if (!LD.on) return; requestAnimationFrame(ldFrame);
+  if (!LD.r) return;
+  const C = LD.C, per = C.TURN_MS + C.SETTLE_MS, t = now - LD.t0, seg = Math.floor(t / per);
+  while (LD.seg < seg) { LD.T.apply(LD.seg % 4, 1); LD.T.land(); LD.seg++ }  // every landing is the logo again
+  LD.T.apply(seg % 4, LD.T.ease(Math.min(1, (t - seg * per) / C.TURN_MS)));
+  const css = Math.round(Math.min(W, H) * .2), px = Math.round(css * Math.min(2, devicePixelRatio || 1)), cv = LD.cv, g = cv.getContext('2d');
+  const fg = getComputedStyle(document.body).getPropertyValue('--fg').trim() || '#fff';
+  if (cv.width !== px) { cv.width = cv.height = px; cv.style.width = cv.style.height = css + 'px' }
+  cv.style.filter = `drop-shadow(0 0 ${fx(3 * K)}px ${fg}) drop-shadow(0 0 ${fx(11 * K)}px ${fg})`;
+  LD.r.setSize(px); LD.r.render(LD.T.q);
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, px, px);
+  if ('filter' in g) {  // the shading kept, turned light, tinted with the scheme's colour
+    g.filter = 'invert(1) contrast(1.5)'; g.drawImage(LD.gl, 0, 0); g.filter = 'none';
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = fg; g.fillRect(0, 0, px, px);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(LD.gl, 0, 0);
+  } else { g.drawImage(LD.gl, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = fg; g.fillRect(0, 0, px, px) }
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.55)';  // raster lines
+  const st = Math.max(1, Math.round(px / 90)); for (let y = 0; y < px; y += st * 2) g.fillRect(0, y, px, st);
+}
+setInterval(() => {
+  const need = ldNeed(), now = Date.now();
+  if (!need) { LD.since = 0; if (LD.on) { LD.on = false; LD.cv.hidden = true } return }
+  if (!LD.since) LD.since = now;
+  if (!LD.on && now - LD.since > 450) { LD.on = true; LD.cv.hidden = false; ldInit(); LD.t0 = performance.now(); LD.seg = 0; requestAnimationFrame(ldFrame) }
+}, 150);
 addEventListener('resize', () => { metrics(); draw(); cross() });
 if (new URLSearchParams(location.search).has('mute')) { v.muted = true; v.addEventListener('volumechange', () => { v.muted = true }) }  // ?mute: test windows stay silent
 metrics(); scheme(Math.max(0, SCHEMES.findIndex(x => x[0] === store.get('scheme', 'white'))));
