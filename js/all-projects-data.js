@@ -9,7 +9,7 @@
 
    1. Something the site already knows. Name it and the facts are read from
       its own data file, so nothing is written twice:
-        { from:"kart" }            a product in js/projects-data.js
+        { from:"trak" }            a product in js/projects-data.js
         { from:"sonic-touch" }     a case study in js/solutions-data.js
       Any field below may be added to replace what was read.
 
@@ -45,7 +45,7 @@
    none). These words came from the mock-up and are not confirmed by Owen.
    ============================================================ */
 const ALL_PROJECTS = [
-  { from:"kart" },
+  { from:"trak" },
   { from:"neb" },
   { from:"omni" },
   { from:"halo", focus:"0% 50%" },

@@ -36,7 +36,7 @@
         shift : -21                          (vw: pull the LEFT edge that far
                                               PAST the window edge, so the
                                               image hangs off the page like
-                                              KART's LED photo in the Figma)
+                                              TRAK's LED photo in the Figma)
         cut   : true / false                (force cut-out; else read .png)
         cap   : "caption text"             (micro caption under it)
         capOn : true                        (sit that caption ON the image)
@@ -45,11 +45,14 @@
    TEXT FIELDS
         KEY WORDS (19 Nov 2026)  two asterisks each side of the words to mark, **like this**,
                     in summary, howItWorks, howItWorksMore, processText, processMore and
-                    lifecycle. The page sets them as a marked block (js/project.js "KEY WORDS");
-                    a full stop right after the closing asterisks joins the block by itself.
+                    lifecycle. The page sets them on a soft block (css/style.css "3 KEY WORDS");
+                    a full stop right after the closing asterisks joins the block.
+                    At most one per paragraph, only the phrase that carries the idea.
+        made     true = built, so the page shows the Availability section (8 Dec 2026:
+                    opt-in; no mark or false = no Availability section).
                     The words come from each product's copy.txt, marked the same way.
         status   where the product is right now, shown in the spec line under
-                    the hero photo after a small red square, e.g. "Prototype 01",
+                    the hero photo after a small red square, e.g. "Alpha prototype",
                     "V2 in development", "Made to order", "Small batch, spring".
                     Keep it factual and short. Leave "" to hide.
         availability one honest commerce line shown under the status. Fixed
@@ -80,7 +83,7 @@
                                                 is missing falls back to it. Run
                                                 tools/make-image-variants.py after
                                                 adding them (sm/ md/ + sizes).
-                        alt:{"hero.jpg":"KART in walnut ..."}
+                        alt:{"hero.jpg":"TRAK in walnut ..."}
                                                 optional (2026-11-03): alt text per
                                                 swapped photo, keyed by filename;
                                                 without it the default alt stays.
@@ -92,7 +95,7 @@
                                                 product's line stays. }
                     The FIRST option is the default and uses the original files
                     (no folder needed). The choice goes into the INQUIRE link
-                    (contact.html?about=KART&finish=Walnut) and ?finish=walnut
+                    (contact.html?about=TRAK&finish=Walnut) and ?finish=walnut
                     in a product address opens it in that finish.
         kind     what the product IS, in plain words ("flat-pack lounge chair").
                     Goes into the page title and search/share previews:
@@ -115,7 +118,7 @@
                     the first process text cell. Leave "" for no icon.
         processBottomMore optional. Fuller story behind an info icon on the
                     SECOND process text cell (the bottom block). Leave ""
-                    for no icon. Only KART and NEB currently use this.
+                    for no icon. Only TRAK and NEB currently use this.
         v2          next steps / reflection paragraph. Keep to a couple of
                     sentences, and don't restate a diagnosis the process
                     section already made, only state what changes next.
@@ -125,7 +128,7 @@
    PRODUCT CODE (the "code" field, shown as the small L01.1-style tag)
         Format: CATEGORY + product number within that category + ".version"
           S  = Seating       (NEB is S01, the first seating piece)
-          L  = Lighting      (KART is L01, HALO is L02, a separate product)
+          L  = Lighting      (TRAK is L01, HALO is L02, a separate product)
           A  = Accessories
           H  = Appliances    (FLOW, a desk fan; kept distinct from "A" above)
           J  = Jewellery
@@ -135,7 +138,7 @@
         ever made); the .version identifies an iteration of that SAME product
         (a NEB V2 would be S01.2, not a new S02). A genuinely new, separate
         product in the same category gets the next number instead (HALO is
-        L02, not a version of KART). Not final, rename/renumber freely.
+        L02, not a version of TRAK). Not final, rename/renumber freely.
 
    HERO SPEC BLOCK (the small block under the hero photo)
         Two terse lines, kept deliberately blocky. They come straight from:
@@ -153,6 +156,15 @@
                       three linked chips: CHERRY / GLASS / ALUMINUM.
         lifecycle  -> one sentence on disassembly / end of life / repairability,
                       shown in the process scatter. Leave "" to hide.
+        drawings   -> optional (8 Dec 2026): the public dimension sheets, { mm:"X_dimensions_mm.pdf",
+                      inch:"X_dimensions_in.pdf" }, files in projects/<id>/ (copied from the product's
+                      02_Drawings/Customer). Shown under the tagline as DIMENSION DRAWINGS  MM  IN.
+                      Leave out for none (no dead link).
+        downloads  -> optional (6 Dec 2026, BACKLOG B9): files to take away, each
+                      { label:"Care guide", file:"x.pdf", note:"PDF, 1 MB" }. Never assembly or build
+                      instructions (Owen, 8 Dec 2026: none on the site; push-to-repo.ps1 blocks them).
+                      the file in projects/<id>/. Shown as text links under the
+                      MATERIAL GUIDE link (needs a lifecycle line). Leave out for none.
         designTags -> array of short, provable claims shown in red in the
                       process scatter, e.g. ["Designed for disassembly",
                       "Repairable", "Open source"]. Only list ones that are
@@ -195,17 +207,19 @@
    ============================================================ */
 const PROJECTS = {
 
-  "kart": {
+  "trak": {
     objects:   true,
-    title:     "KART",
+    drawings:  { mm:"TRAK_dimensions_mm.pdf", inch:"TRAK_dimensions_in.pdf" },   // 8 Dec 2026 (LI01_TRAK/02_Drawings/Customer, LI01.2 beta sheets, DRAFT)
+    title:     "TRAK",
     kind:      "presence-sensing table lamp",
-    status:    "Prototype 01 / V2 in development",
+    made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
+    status:    "Alpha prototype",
     availability: "Not for sale yet. Ask to be told when it is.",
     exhibited: "",
     code:      "L01.1",
     date:      "2026",
     teaser:    "A light that responds to your presence.",
-    summary:   "The light switch has barely changed in over a century. **KART replaces it with spatial awareness**. The lamp tracks movement within a room, brightening as you approach, dimming as you walk away and turning off when you leave.",
+    summary:   "The light switch has barely changed in over a century. TRAK replaces it with **spatial awareness**. The lamp tracks movement within a room, brightening as you approach, dimming as you walk away and turning off when you leave.",
     summaryMore:"",
     materials: "Cherry, frosted glass, aluminum, electronics",
     lifecycle: "The base, shade and chassis pull apart. Each can be **repaired, upgraded or recycled** on its own.",
@@ -219,18 +233,18 @@ const PROJECTS = {
        gallery and process arrays stay as they are. A file with no entry
        here falls back to the project title. */
     alt: {
-      "gallery-01.jpg": "The KART lamp unlit on a wooden cabinet beside a window, showing the frosted glass shade and turned cherry cap",
-      "gallery-02.jpg": "KART lit deep blue and seen from above, the turned cherry cap and the LED matrix's graded light across the frosted shade",
-      "gallery-03.jpg": "KART lit warm orange against a dark wall, the addressable LED matrix visible as a pixel grid through the frosted glass",
-      "gallery-04.jpg": "KART lit red beside a white brick wall, the LED matrix pixels legible through the glass diffuser",
-      "gallery-05.jpg": "Close detail of KART's frosted glass shade lit red, showing the LED matrix pixels and the seam at the cherry base",
-      "hero.jpg": "KART presence-sensing LED table lamp lit warm amber in a dark room, its frosted glass cylinder glowing above a cherry base",
-      "scatter-01.jpg": "Close view of the addressable RGB LED matrix panel used in KART, individual LED packages on a flexible circuit board",
-      "scatter-02.webp": "KART's breadboard prototype: microcontroller, millimetre-wave radar presence sensor and jumper wires on the workbench",
-      "scatter-03.jpg": "Cherry hardwood grain, the material used for KART's turned cap and base",
-      "scatter-04.webp": "KART's electronics laid out flat: the addressable LED matrix panel with its microcontroller, radar sensor module and power supply",
-      "scatter-05.webp": "KART separated into its three main parts: the frosted glass shade, the turned cherry cap and the LED cylinder on its cherry base",
-      "scatter-06.jpg": "KART lit low in a dark room, the lamp's ambient glow reflected across the floor"
+      "gallery-01.jpg": "The TRAK lamp unlit on a wooden cabinet beside a window, showing the frosted glass shade and turned cherry cap",
+      "gallery-02.jpg": "TRAK lit deep blue and seen from above, the turned cherry cap and the LED matrix's graded light across the frosted shade",
+      "gallery-03.jpg": "TRAK lit warm orange against a dark wall, the addressable LED matrix visible as a pixel grid through the frosted glass",
+      "gallery-04.jpg": "TRAK lit red beside a white brick wall, the LED matrix pixels legible through the glass diffuser",
+      "gallery-05.jpg": "Close detail of TRAK's frosted glass shade lit red, showing the LED matrix pixels and the seam at the cherry base",
+      "hero.jpg": "TRAK presence-sensing LED table lamp lit warm amber in a dark room, its frosted glass cylinder glowing above a cherry base",
+      "scatter-01.jpg": "Close view of the addressable RGB LED matrix panel used in TRAK, individual LED packages on a flexible circuit board",
+      "scatter-02.webp": "TRAK's breadboard prototype: microcontroller, millimetre-wave radar presence sensor and jumper wires on the workbench",
+      "scatter-03.jpg": "Cherry hardwood grain, the material used for TRAK's turned cap and base",
+      "scatter-04.webp": "TRAK's electronics laid out flat: the addressable LED matrix panel with its microcontroller, radar sensor module and power supply",
+      "scatter-05.webp": "TRAK separated into its three main parts: the frosted glass shade, the turned cherry cap and the LED cylinder on its cherry base",
+      "scatter-06.jpg": "TRAK lit low in a dark room, the lamp's ambient glow reflected across the floor"
     },
     gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg"],
     heroVideo: "demo.mp4",
@@ -241,8 +255,8 @@ const PROJECTS = {
     modelV2:   "",
     mechanism: "mechanism.html",
     hiwVideo:  "",
-    howItWorks:"A radar module hidden inside the housing **reads where you are**. The firmware maps that position onto a 256-LED matrix behind the frosted glass, so **the brightness and the lit column of the cylinder follow you**.",
-    howItWorksMore:"Many modern conveniences require pulling out a phone. KART avoids this. **One push-button dial covers dimming, power and the choice of mode**. Set it once and let the lamp react to you. A phone interface is in development for those who prefer it; the dial stays the primary control.",
+    howItWorks:"A radar module hidden inside the housing **reads where you are**. The firmware maps that position onto a 256-LED matrix behind the frosted glass, so the brightness and the lit column of the cylinder follow you.",
+    howItWorksMore:"Many modern conveniences require pulling out a phone. TRAK avoids this. **One push-button dial** covers dimming, power and the choice of mode. Set it once and let the lamp react to you. A phone interface is in development for those who prefer it; the dial stays the primary control.",
     components: [],
     // pinned to the Figma composition: LED macro bleeding OFF the left edge
     // (shift is vw past the window edge), breadboard cut-out lower right.
@@ -265,7 +279,7 @@ const PROJECTS = {
     ],
     processNotes:[],
     processText:"The aim was to use current sensor technology to change how people interact with light: **past the on/off switch, and without a smart-home system**.",
-    processMore:"The design hinges on the RD-03D millimetre-wave radar, which **senses through the housing**, so the form needed no window for it. The hardest compromise was fitting the electronics inside the form. Form follows function in the studio, so **the electronic chassis was built first**. The final proportions were set by the frosted glass shade available during prototyping.",
+    processMore:"The design hinges on the RD-03D millimetre-wave radar, which **senses through the housing**, so the form needed no window for it. The hardest compromise was fitting the electronics inside the form. Form follows function in the studio, so the electronic chassis was built first. The final proportions were set by the frosted glass shade available during prototyping.",
     processBottomMore:"",
     processVideo: "",
     v2:        "V2 moves the electronics into one core that drops into different housings.",
@@ -277,7 +291,8 @@ const PROJECTS = {
     objects:   true,
     title:     "OMNI",
     kind:      "omnidirectional loudspeakers",
-    status:    "Prototype 01",
+    made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
+    status:    "Alpha prototype",
     availability: "Not for sale yet. Ask to be told when it is.",
     exhibited: "",
     code:      "AU01.1",
@@ -287,8 +302,9 @@ const PROJECTS = {
     summaryMore:"",
     materials: "Cast aluminum, machined aluminum, purpleheart, driver",
     lifecycle: "The driver unscrews from the enclosure for servicing or a better driver later.",
+    drawings:  { mm:"OMNI_dimensions_mm.pdf", inch:"OMNI_dimensions_in.pdf" },   // 8 Dec 2026: public dimension sheets (AU01_OMNI/02_Drawings/Customer); the assembly instructions link is gone (Owen: "remove all assembly instructions from the site")
     designTags:["Upgradable electronics"],
-    size:      "7.5 x 8.5 x 9 in each (pair)",
+    size:      "7 x 7 x 9 in each (178 x 178 x 229 mm), pair",
     price:     "",
     variants:  [],
     /* ALT TEXT. What each photo actually shows, for screen readers and for
@@ -339,9 +355,11 @@ const PROJECTS = {
 
   "neb": {
     objects:   true,
+    drawings:  { mm:"NEB_dimensions_mm.pdf", inch:"NEB_dimensions_in.pdf" },   // 8 Dec 2026 (SE01_NEB/02_Drawings/Customer, SE01.2 beta 2 sheets, DRAFT)
     title:     "NEB",
     kind:      "flat-pack lounge chair",
-    status:    "Prototype 01",
+    made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
+    status:    "Alpha prototype",
     availability: "Not for sale yet. Ask to be told when it is.",
     exhibited: "",
     code:      "S01.1",
@@ -415,7 +433,8 @@ const PROJECTS = {
     objects:   false,
     title:     "FLOW",
     kind:      "crossflow desk fan",
-    status:    "Prototype 01",
+    made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
+    status:    "Alpha prototype",
     availability: "Not for sale yet. Ask to be told when it is.",
     exhibited: "IDS Toronto, 2025",
     code:      "H01.1",
@@ -492,7 +511,8 @@ const PROJECTS = {
     objects:   true,
     title:     "HALO",
     kind:      "plasma lamp",
-    status:    "Prototype 01",
+    made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
+    status:    "Alpha prototype",
     availability: "Not for sale yet. Ask to be told when it is.",
     exhibited: "",
     code:      "L02.1",
@@ -548,4 +568,4 @@ const PROJECTS = {
 
 /* THE ORDER OF THE PROJECTS (19 Nov 2026): the home page's order. The foot of a project page shows the
    one after it, round again from the last to the first (js/project.js "NEXT PROJECT"). */
-const PROJECT_ORDER = ["kart", "neb", "omni", "halo", "flow"];
+const PROJECT_ORDER = ["trak", "neb", "omni", "halo", "flow"];

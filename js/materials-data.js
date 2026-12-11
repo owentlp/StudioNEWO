@@ -56,7 +56,7 @@ const MATERIAL_CATEGORIES = [
         items: [
           { name:"Purpleheart", slug:"purpleheart", used:true, image:"purpleheart.jpg", usedIn:[{id:"omni",title:"OMNI"}], aliases:[],
             copy:"Among the densest hardwoods, and stiff. A fresh cut turns deep purple as it oxidizes; UV slowly browns it. Mass and stiffness suit speaker enclosures." },
-          { name:"Cherry", slug:"cherry", used:true, image:"cherry.jpg", usedIn:[{id:"kart",title:"KART"}], aliases:[],
+          { name:"Cherry", slug:"cherry", used:true, image:"cherry.jpg", usedIn:[{id:"trak",title:"TRAK"}], aliases:[],
             copy:"Medium density, uniform grain. Darkens with UV exposure. High machinability." },
           { name:"Walnut", slug:"walnut", used:false, image:"walnut.jpg", usedIn:[], aliases:[],
             copy:"High shock resistance, dimensionally stable. Suits complex CNC joinery." },
@@ -170,7 +170,7 @@ const MATERIAL_CATEGORIES = [
         bestUses:   "",
         lifecycle:  "",
         items: [
-          { name:"Frosted glass", slug:"frosted-glass", used:true, image:"frosted-glass.jpg", usedIn:[{id:"kart",title:"KART"}], aliases:["frosted"],
+          { name:"Frosted glass", slug:"frosted-glass", used:true, image:"frosted-glass.jpg", usedIn:[{id:"trak",title:"TRAK"}], aliases:["frosted"],
             copy:"Acid-etched or sandblasted. Diffuses light output to soften LED hot spots." }
         ]
       },
@@ -202,7 +202,7 @@ const MATERIAL_CATEGORIES = [
         bestUses:   "",
         lifecycle:  "",
         items: [
-          { name:"PLA", slug:"pla", used:true, image:"pla.jpg", usedIn:[{id:"flow",title:"FLOW"},{id:"kart",title:"KART"}], aliases:["polylactic acid"],
+          { name:"PLA", slug:"pla", used:true, image:"pla.jpg", usedIn:[{id:"flow",title:"FLOW"},{id:"trak",title:"TRAK"}], aliases:["polylactic acid"],
             copy:"Polylactic acid, a bio-based thermoplastic. Low glass transition temperature. Used for prototypes and internal brackets. Requires industrial facilities to compost." },
           { name:"ABS / PETG", slug:"abs-petg", used:false, image:"abs-petg.jpg", usedIn:[], aliases:[],
             copy:"High impact and heat resistance. Used for working parts that need some give." },

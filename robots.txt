@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /ntv/
 
 Sitemap: https://studionewo.com/sitemap.xml

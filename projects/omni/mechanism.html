@@ -8,13 +8,13 @@
 (function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
 <style>
   /* OCR-B, loaded relative to projects/omni/ so the iframe is self-contained,
-     matching the KART mechanism. */
+     matching the TRAK mechanism. */
   @font-face{ font-family:"OCR-B Local"; src:url("../../fonts/ocr-b.woff2") format("woff2"),url("../../fonts/ocr-b.otf") format("opentype"); font-weight:400; font-style:normal; font-display:swap; }
   :root{ --paper:#ffffff; --ink:#141414; --red:#e2191b; --mono:"OCR-B Local","OCR B","OCR-B",ui-monospace,"Courier New",monospace; }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;}
   .wrap{max-width:none;margin:0;padding:0;}
-  /* ---- TRANSPARENT BUFFER (same trick as KART's mechanism) ----
+  /* ---- TRANSPARENT BUFFER (same trick as TRAK's mechanism) ----
      The wavefronts are circles up to r=410 (omni) and arcs up to r=500
      (stereo) thrown from emitters at x=115/358, y=287 - far outside the art's
      own 563.75 x 399.81 viewBox. They used to be hard-clipped at the frame
@@ -49,10 +49,10 @@
      logo-shaped speakers. Shown in STEREO, hidden in OMNI (revealing the logo
      speakers) - so only OMNI reads as the logo, matching the original. */
   .scene .blocks{position:absolute;inset:0;height:100%;pointer-events:none;}
-  /* waves: KART-weight ink stroke, held at a constant thickness regardless of
+  /* waves: TRAK-weight ink stroke, held at a constant thickness regardless of
      the graphic's display size (non-scaling-stroke). */
   #sw-waves *{fill:none;stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke;}
-  /* controls: same grammar as KART - mode buttons in a row, description under
+  /* controls: same grammar as TRAK - mode buttons in a row, description under
      them, then the volume line. Bottom-left, red when active, no boxes. */
   /* left must be >= the .stage left padding above (20.752%), or the controls
      land in the TRANSPARENT BUFFER rather than on the artwork. That is not
@@ -259,7 +259,7 @@
   }
 
   /* ---------- RUN ONLY WHEN THERE IS SOMETHING TO SHOW ----------
-     Same problem the KART mechanism had: this loop ran forever, rewriting SVG
+     Same problem the TRAK mechanism had: this loop ran forever, rewriting SVG
      path/circle attributes every frame whether or not the graphic was on
      screen, and whether or not any wavefronts were actually in flight. Now the
      parent page reports visibility (see project.html) and the loop stands down

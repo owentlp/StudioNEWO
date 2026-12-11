@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KART · light behaviour</title>
+<title>TRAK · light behaviour</title>
 <script>/* DARK MODE (19 Nov 2026): follow the page's ?theme test switch if it set one; else the system */
 (function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
 <style>
-  /* OCR-B, loaded relative to projects/kart/ so the iframe is self-contained */
+  /* OCR-B, loaded relative to projects/trak/ so the iframe is self-contained */
   @font-face{
     font-family:"OCR-B Local";
     src:url("../../fonts/ocr-b.woff2") format("woff2"),url("../../fonts/ocr-b.otf") format("opentype");
@@ -114,7 +114,7 @@
 <body>
   <div class="wrap">
     <div class="stage" data-drag="yes" data-hint-in=".meta" data-hint-pos="last">
-      <canvas id="c" role="img" aria-label="Plan view of a room: the KART lamp, its radar cone and a person moving; the light follows the person"></canvas>
+      <canvas id="c" role="img" aria-label="Plan view of a room: the TRAK lamp, its radar cone and a person moving; the light follows the person"></canvas>
       <div class="ui">
         <div class="modes" id="modes" role="group" aria-label="Light mode">
           <button data-mode="follow" aria-pressed="true">Lighthouse</button>
@@ -255,7 +255,7 @@
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function smoothstep(e0,e1,x){const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);}
   function ease(c,t,tau,dt){return reduce?t:c+(t-c)*(1-Math.exp(-dt/tau));}
-  /* 14 Nov 2026 (the KART "crash"): angles are wrapped with arithmetic, never a while loop. A frame whose
+  /* 14 Nov 2026 (the TRAK "crash"): angles are wrapped with arithmetic, never a while loop. A frame whose
      timestamp came before the loop's restart gave a NEGATIVE dt, the ease then threw the angle to about 1e18,
      where d-=2*PI changes nothing, and the while loop never ended: the whole tab froze. dt is also clamped to 0..0.05 s. */
   function wrapPi(d){ d=(d+Math.PI)%(2*Math.PI); if(d<0) d+=2*Math.PI; return d-Math.PI; }

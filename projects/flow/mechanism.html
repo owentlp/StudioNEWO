@@ -7,7 +7,7 @@
 <script>/* DARK MODE (19 Nov 2026): follow the page's ?theme test switch if it set one; else the system */
 (function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
 <style>
-  /* Same family as projects/kart/mechanism.html and projects/omni/mechanism.html:
+  /* Same family as projects/trak/mechanism.html and projects/omni/mechanism.html:
      transparent canvas printed onto the page, ink line art, one red accent
      (the slider's mark), text controls.
      REDRAWN 16 Nov 2026 from Owen's reference, a cross-flow fan section
@@ -200,7 +200,7 @@
   function setTheme(){ const t=document.documentElement.getAttribute('data-theme'); const dk=t?t==='dark':darkMQ.matches;
     INK=dk?'#e9e7e2':'#141414'; INK_SOFT=dk?'rgba(233,231,226,0.42)':'rgba(20,20,20,0.42)'; PAPER=dk?'#131312':'#ffffff'; }
   setTheme(); if(darkMQ.addEventListener) darkMQ.addEventListener('change',setTheme);
-  // INK_SOFT: KART's radar-cone grey, for the still streamlines
+  // INK_SOFT: TRAK's radar-cone grey, for the still streamlines
   function arrow(x,y,ang,col){
     const l=Math.max(13,7.5*unit), w=Math.max(3.4,2.1*unit);           // never under about 7 css px long
     ctx.beginPath(); ctx.moveTo(x,y);
@@ -289,7 +289,7 @@
      The parent page says when the frame is on screen (mechVisible); a hidden
      tab stops it too. At speed 0, or with reduced motion, one still frame is
      drawn and the loop stands down until the slider moves. dt is clamped to
-     0..0.05 s (a negative frame time froze KART once, 14 Nov 2026). */
+     0..0.05 s (a negative frame time froze TRAK once, 14 Nov 2026). */
   let phi=0, phase=0, last=performance.now(), running=false, visible=true;
   function speed(){ return reduce?0:(+speedEl.value)/100; }
   function frame(now){

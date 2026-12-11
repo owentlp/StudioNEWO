@@ -73,7 +73,7 @@
   } catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=88">
+<link rel="stylesheet" href="css/style.css?v=91">
 
 <!--
   STUDIO NEWO · home / index (16 Nov 2026; one screen, 19 Nov 2026)
@@ -249,7 +249,7 @@ body.ready.ld-pinned .ix > *{opacity:0;}
   <main class="ix" id="content" tabindex="-1"><h1 class="vh">Studio NEWO, industrial design studio in Toronto</h1></main>
 </div>
 
-<script src="js/projects-data.js?v=34"></script>
+<script src="js/projects-data.js?v=39"></script>
 <!-- main.js: the ?guides / "g" layout overlay, the header marks on scroll, and
      the page reveal. __DEFER_REVEAL hands the WHEN to this page: the reveal at
      the bottom of the file waits for the photos and the fonts, then
@@ -260,8 +260,8 @@ body.ready.ld-pinned .ix > *{opacity:0;}
    deploy), the loading screen never cleared. This one lives in the page. */
 setTimeout(function(){ document.body.classList.add("ready"); }, 15000);</script>
 <script src="js/main.js?v=9"></script>
-<script src="js/image-sizes.js?v=6"></script>
-<script src="js/menu.js?v=69"></script>
+<script src="js/image-sizes.js?v=10"></script>
+<script src="js/menu.js?v=76"></script>
 <script>
 (function(){
   "use strict";
@@ -269,9 +269,9 @@ setTimeout(function(){ document.body.classList.add("ready"); }, 15000);</script>
      RANK. Best project first. The first name gets the biggest place on the
      page (slot 1), the second the next biggest, and so on. Reorder this one
      list to change which product is large. To try an order without editing:
-       index.html?rank=neb,kart,omni,halo,flow
+       index.html?rank=neb,trak,omni,halo,flow
      ========================================================================== */
-  var RANK = ["kart", "neb", "omni", "halo", "flow"];
+  var RANK = ["trak", "neb", "omni", "halo", "flow"];
   (function(){
     var r = "";
     try { r = new URLSearchParams(location.search).get("rank") || ""; } catch(e){}

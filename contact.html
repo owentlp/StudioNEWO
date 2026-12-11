@@ -35,7 +35,7 @@
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
 <link rel="preload" href="fonts/gost-typeb-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ocr-b.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=88">
+<link rel="stylesheet" href="css/style.css?v=91">
 <style>
   /* contact form: same editorial grammar as the rest of the site, no boxes,
      thin underline fields, tiny OCR-B labels, one red action. */
@@ -202,7 +202,7 @@
       <ul class="cf-thumbs" id="cf-thumbs"></ul>
     </div>
     <!-- shown only when the visitor arrived from a product's INQUIRE button
-         (contact.html?about=KART): one tick to hear when it can be bought. The
+         (contact.html?about=TRAK): one tick to hear when it can be bought. The
          script moves it up under the lead line, above Name, in that mode, so
          a buyer can register interest in three fields and no prose. -->
     <label class="cnotify" id="cf-notify-wrap" hidden>
@@ -249,9 +249,9 @@
 </footer>
 
 
-<script src="js/projects-data.js?v=34"></script>
+<script src="js/projects-data.js?v=39"></script>
 <script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=69"></script>
+<script src="js/menu.js?v=76"></script>
 <script>
 /* Contact form. Posts to Formspree (no server needed) via fetch, so the page
    never reloads. Until a real endpoint is set below, it falls back to opening
@@ -313,7 +313,7 @@
     box.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
-  /* INQUIRE on a project page links here as contact.html?about=KART. Start the
+  /* INQUIRE on a project page links here as contact.html?about=TRAK. Start the
      message with the project name so the enquiry arrives with its subject and
      the visitor does not have to say which product they mean. */
   var ABOUT = "";
@@ -322,8 +322,8 @@
      the chosen one as &finish=Walnut, so the inquiry names it. */
   var FINISH = "";
   try { FINISH = (new URLSearchParams(location.search).get("finish") || "").replace(/[^\w .,&+-]/g, "").slice(0, 40); } catch(e){}
-  /* PRODUCT. ?about=KART names a product (INQUIRE on a product page). A custom
-     request from a product page arrives as ?about=Custom&from=KART(&finish=..)
+  /* PRODUCT. ?about=TRAK names a product (INQUIRE on a product page). A custom
+     request from a product page arrives as ?about=Custom&from=TRAK(&finish=..)
      (3 Nov 2026), so the custom lead and the subject still say where it came
      from. Only names in PROJECTS count; anything else is ignored. */
   var FROM = "";
@@ -499,7 +499,7 @@
   var pick = isProduct ? "Product" : /^consult|^service/i.test(ABOUT) ? "Services" : /^custom/i.test(ABOUT) ? "Custom piece" : "";
   if(pick){ var r = form.querySelector('input[name="topic"][value="' + pick + '"]'); if(r) r.checked = true; }
   /* a status line belongs to the topic it was written for: after a waitlist
-     send, a Services form must not still say "You will hear once when KART
+     send, a Services form must not still say "You will hear once when TRAK
      can be bought" (3 Nov 2026, UX R2 T11), so any topic change clears it */
   form.addEventListener("change", function(e){ if(e.target.name === "topic"){ setStatus(""); syncTopic(); } });
   syncTopic();

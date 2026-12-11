@@ -51,6 +51,11 @@
      bring a softer tone back if it is ever wanted. */
   --ink-soft:var(--ink);
   --page:light-dark(#ffffff,#131312);                 /* the page colour on every page (Owen, 13 Nov 2026) */
+  /* KEY WORD BLOCK STRENGTH (8 Dec 2026, a GUESS until Owen picks from docs/EMPHASIS_BLOCK_STRENGTH_2026-12-07.png):
+     strength 3, 28% ink mixed into the page colour, light and dark each from its own ink and page. Owen's pick is
+     this one line: change both 28% (1 = 100%, 2 = 70%, 3 = 28%, 4 = 12%). Strengths 1 and 2 also need the
+     .em-on line in "3 KEY WORDS" (words in the page colour). */
+  --em-block:light-dark(color-mix(in srgb,#141414 28%,#ffffff),color-mix(in srgb,#e9e7e2 28%,#131312));
   --paper:#e9e7e2;                /* NOT a site colour since 13 Nov 2026: paper stays on the public drawings only. Kept because the current home page (index.html, sky and cards) still reads it until the new home page is picked. */
   --red:#e2191b;
   --red-text:light-dark(#b5120f,#ff5a4f);             /* darker red for red TEXT under 18px (6.9:1 on the white page); buttons, rules and the big italics keep --red (4.8:1 on white) */
@@ -382,7 +387,7 @@ figcaption.cap{margin-top:6px; max-width:100%;}
 @keyframes info-in{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
 @media (prefers-reduced-motion: reduce){ .info-panel-in{animation:none;} }
 /* INFO POPUP ON PROJECT PAGES (Owen, 4 Nov 2026): the fuller text opens as a
-   floating panel just under its paragraph, like the KART component labels
+   floating panel just under its paragraph, like the TRAK component labels
    (.comp-panel), instead of opening a block in the flow, so nothing on the
    page moves when it opens. Same width as the paragraph. Closes on the icon,
    a click anywhere else, or Escape (js/project.js). Materials keeps the
@@ -658,7 +663,7 @@ figcaption.cap{margin-top:6px; max-width:100%;}
    hero. */
 /* masonry (CSS multicol) with a FIXED count of 4 columns. Multicol keeps the
    compact, native-aspect, no-in-row-gaps look; a fixed count of 4 fills evenly
-   for KART's 8 photos (2 per column, no empty trailing column, which is what
+   for TRAK's 8 photos (2 per column, no empty trailing column, which is what
    caused the right-edge gap when the count floated to 5). The columns are a
    share of the width, so the photos resize slightly with zoom to keep 4
    columns filling the page, and the layout stays the same at any zoom. */
@@ -720,7 +725,7 @@ figcaption.cap{margin-top:6px; max-width:100%;}
    at a normal grid gutter (not each bleeding independently anymore, which
    is how .cad-stage/.hiw-graphic used to do it right before this rewrite).
    .solo-model/.solo-mech let either half take the full row alone if a
-   future project only has one of the two (only KART currently has either). */
+   future project only has one of the two (only TRAK currently has either). */
 /* --hiw-pull is measured and set by project.html (alignHiw): a NEGATIVE margin
    equal to the how-it-works paragraph's own height, which lands the bottom of
    that paragraph exactly on the bottom of the gallery above it, and carries the
@@ -735,7 +740,7 @@ figcaption.cap{margin-top:6px; max-width:100%;}
 .cad-hiw.solo-model .cad-hiw-model,.cad-hiw.solo-mech .cad-hiw-mech{grid-column:1 / -1;}
 /* a graphic-only project (no 3D model, e.g. OMNI) shows its mechanism centred
    at a contained width instead of full-bleed, so it reads at a similar scale
-   to the KART mechanism rather than ballooning across ultra-wide screens. */
+   to the TRAK mechanism rather than ballooning across ultra-wide screens. */
 .cad-hiw.solo-mech{width:auto; margin-left:0;}
 /* left-aligned to the page margin (not centred), at a contained width. */
 .cad-hiw.solo-mech .cad-hiw-mech{max-width:clamp(560px,66vw,900px); margin-inline:0 auto; width:100%;}
@@ -941,7 +946,7 @@ html.kbd .cad-stage:has(model-viewer:focus-within)::before{content:""; position:
 .hiw-text.hiw-narrow .desc{text-align:left; text-align-last:left;}
 .hiw-graphic{overflow:visible;}
 .hiw-graphic .fig.vid{margin-top:24px;}
-/* KART (model + mechanism paired): make the mechanism a little bigger by
+/* TRAK (model + mechanism paired): make the mechanism a little bigger by
    bleeding it left past the gutter, and pull it UP so its top slides under the
    how-it-works text above it. The text is kept on top (z-index) and the graphic
    is transparent up top, so the copy stays fully readable over the graphic.
@@ -1006,7 +1011,7 @@ html.kbd .cad-stage:has(model-viewer:focus-within)::before{content:""; position:
    height via postMessage (see project.html's mechHeight listener) and that
    inline px height always wins over this min-height once the iframe loads.
    The real height lever is the mechanism.html canvas's own width/height
-   ratio (ROOM_H/BUF_* constants in projects/kart/mechanism.html), not this
+   ratio (ROOM_H/BUF_* constants in projects/trak/mechanism.html), not this
    rule - if that graphic ever needs to be a different size, change it
    there, verified live, not here. */
 .mech-frame.static{aspect-ratio:4/3; min-height:0;}
@@ -1541,12 +1546,13 @@ h1, h2, h3, .hero-tagline, .lead, .cap, .eyebrow, .svc-proof{text-wrap:pretty;}
    mechanism frames carry the same rules in their own <style>
    (projects/<id>/mechanism.html). The layout of the 3D model's controls (hint
    line, paired options) is a later task; this block is the look only. */
-.inq, .mv-btn, .mv-sel, .mv-ar, a.sol-btn, button.sol-btn, main .cform button, fieldset.ctopic span, .fourofour .backlinks a, body .hv-btn{
+.inq, .dwg-link, .mv-btn, .mv-sel, .mv-ar, a.sol-btn, button.sol-btn, main .cform button, fieldset.ctopic span, .fourofour .backlinks a, body .hv-btn{
   box-sizing:border-box; font-family:var(--body); font-size:var(--t-label); font-weight:400; letter-spacing:var(--ls-label); line-height:normal; text-transform:uppercase; text-decoration:none;
   color:var(--red-text); background-color:transparent; border:0; border-radius:0; padding:7px 0; cursor:pointer; opacity:1; transition:none;}
 .mv-sel{padding-right:18px;}
 /* actions on hover / focus / press, toggles on hover while off: a thin underline */
 .inq:hover, .inq:focus-visible, .inq:active,
+.dwg-link:hover, .dwg-link:focus-visible, .dwg-link:active,
 .mv-btn:hover, .mv-btn:focus-visible, .mv-sel:hover,
 .mv-ar:hover, .mv-ar:focus-visible, .mv-ar:active,
 a.sol-btn:hover, a.sol-btn:focus-visible, a.sol-btn:active, button.sol-btn:hover, button.sol-btn:focus-visible, button.sol-btn:active,
@@ -1647,7 +1653,7 @@ body #home-line span{opacity:1;}   /* 1 since 3 Nov 2026: 9px text needs every b
    ============================================================ */
 /* A2: the hero column is a two-column grid beside the photo. The demo video
    spans the title and spec rows at the right, so the spec table hangs from the
-   tagline on every product (it hung from the bottom of the video on KART and
+   tagline on every product (it hung from the bottom of the video on TRAK and
    HALO at 1600 and up). A3: the title's cap tops sit on the photo's top edge. */
 @media (min-width:901px){
   .hero-aside{display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 1fr auto; gap:0;}   /* the two 24px steps are margins: a row gap would add a third */
@@ -1784,7 +1790,7 @@ body:has(> main.wrap) > main.wrap{flex:1 0 auto;}
    bottom (.solo-mech above); the row gives that back, so the note keeps 56px */
 @media (min-width:901px){ .cad-hiw.solo-mech:has(.hiw-graphic.has-mech) + .pj-end{margin-top:calc(56px + clamp(28px,3.3vw,45px));} }
 /* 601 to 900 (review 16 Nov, M1): the stacked mechanism cropped 48px (FLOW 6%) off its bottom and nothing gave
-   it back, so the note began 8px under the frame (9px under KART's caption, 22px under FLOW's Speed control).
+   it back, so the note began 8px under the frame (9px under TRAK's caption, 22px under FLOW's Speed control).
    No crop here, as on a phone: the note keeps the desktop's 56px from the frame's own bottom edge. */
 @media (min-width:601px) and (max-width:900px){
   .cad-hiw:not(.solo-mech) .cad-hiw-mech .hiw-graphic.has-mech, .cad-hiw.solo-mech .cad-hiw-mech .hiw-graphic.has-mech{margin-bottom:0;}
@@ -1831,7 +1837,7 @@ body:has(> main.wrap) > main.wrap{flex:1 0 auto;}
    INDEX
    1 spacing scale     the three steps every gap comes from
    2 page gutter       photos and text share the logo's line
-   3 key words         the marked block (bands drawn by js/project.js "THE MARKED BLOCK")
+   3 key words         bold, one rule (underline is the one-line alternative)
    4 section headings  the tagline's own style
    5 body width        32 characters, no hyphenation
    6 alignment         every text block starts on an image or column edge
@@ -1855,12 +1861,23 @@ body.proj-body{ --gut:var(--s1); --gallery-gap:var(--s1); --mar:var(--mar-edge);
    column stops on the gutter. Nothing inside a diagram is changed. */
 @media (min-width:901px){ .cad-hiw:not(.solo-mech) .cad-hiw-mech{padding-right:var(--mar-edge);} }
 
-/* ---- 3 KEY WORDS: the marked block. The bands are drawn behind the words by the script, each
-        exactly one line tall; the words take the page colour once the bands are there (.em-on). ---- */
+/* ---- 3 KEY WORDS: the marked block (Owen, 7 Dec 2026: "row 3 lets stick with blocks. could be made opaque to
+        lessen the blow. underline looks like the buttons or links, bold is too faint"). Replaces the 7 Dec bold.
+        The **marked** words in a product's copy become <span class="em"> (js/project.js em()); the script
+        "THE MARKED BLOCK" in js/project.js draws one band per marked line BEHIND the words, each exactly one
+        line tall, so a phrase wraps cleanly across lines on a phone and no word moves. The band colour is the
+        one token --em-block (top of this file). Words stay ink: no underline, no red, no pointer, so a block
+        never reads as a link or a button. At most one block per paragraph (Website/CLAUDE.md "Key words"). ---- */
 .em-host{position:relative; isolation:isolate;}
 .em-bands{position:absolute; left:0; top:0; width:0; height:0; z-index:-1; pointer-events:none;}
-.em-bands i{position:absolute; background:var(--ink);}
-.em-host.em-on .em{color:var(--page);}
+.em-bands i{position:absolute; background:var(--em-block);}
+/* strengths 1 and 2 only (solid and dark grey): uncomment so the words take the page colour on the band.
+.em-host.em-on .em{color:var(--page);} */
+
+/* ---- DIMENSION DRAWINGS (Owen, 8 Dec 2026): under the tagline, a level 4 label (--ink-2) and the MM and IN
+        text links (the TEXT LINKS look). 16px under the tagline, 22px between links, no box. ---- */
+.hero-dwg{margin:var(--s1) 0 0; padding:0; display:flex; flex-wrap:wrap; align-items:baseline; column-gap:22px; max-width:none; text-align:left;}
+.hero-dwg-l{font-size:var(--t-label); letter-spacing:var(--ls-label); text-transform:uppercase; color:var(--ink-2); line-height:normal;}
 
 /* ---- 4 SECTION HEADINGS (Owen: "they must match the tagline under the title"): How it works,
         Process, Availability, Next project. The declarations are .hero-tagline's own (HERO section);
@@ -1895,7 +1912,7 @@ body.proj-body .desc, body.proj-body .pj-avail p{-webkit-hyphens:manual; hyphens
 }
 /* 900 and under (pre-push review, 19 Nov 2026): a page with no 3D model (.solo-mech: HALO, NEB, FLOW)
    already holds the note inside the page margin, so the phone rule's --tmar padding doubled it (22px at
-   390, 11px in from the photo above). Same edge as KART and OMNI now: the gallery photo's left edge. */
+   390, 11px in from the photo above). Same edge as TRAK and OMNI now: the gallery photo's left edge. */
 @media (max-width:900px){
   body.proj-body .cad-hiw.solo-mech .cad-hiw-mech .hiw-text{padding-left:0; padding-right:0;}
 }

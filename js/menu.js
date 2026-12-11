@@ -6,7 +6,7 @@
 
    HOW A PROJECT FINDS ITS CATEGORY
    It reads the letter prefix off the project's own `code` field in
-   js/projects-data.js - KART is "L01.1", so it lands under Lighting; OMNI is
+   js/projects-data.js - TRAK is "L01.1", so it lands under Lighting; OMNI is
    "AU01.1", so it lands under Audio. There is deliberately NO second list of
    "which project goes where" to keep in sync: set the code correctly and the
    menu sorts itself. Add a project, it appears under the right heading with
@@ -54,7 +54,7 @@
   var UNCATEGORIZED = "Other";   // where a project with a missing/odd code goes
 
   // every project, most recent first. This sets the order WITHIN each category.
-  var PROJECT_ORDER = ["kart", "halo", "omni", "flow", "neb"];
+  var PROJECT_ORDER = ["trak", "halo", "omni", "flow", "neb"];
 
   /* Top-level pages under the projects, in menu order. on:false keeps a page
      out of the menu while it has no content yet (the page itself still exists
@@ -91,7 +91,7 @@
      run one - about, contact, materials, 404.
 
      TIER 2, only after the pointer has stayed put for DWELL_MS: the heavy
-     per-project payload, which on KART is a 772KB GLB plus the ~700KB
+     per-project payload, which on TRAK is a 772KB GLB plus the ~700KB
      model-viewer library. Deliberately NOT started on contact. Sweeping across
      the dock hits four cards in half a second and each one would otherwise
      queue a megabyte; worse, a click at 100ms would leave that megabyte
@@ -125,11 +125,11 @@
        on it, so the three files every page actually needs were the ones not
        being warmed. */
     var SHELL = [
-      "css/style.css?v=88",
-      "js/projects-data.js?v=34",
-      "js/image-sizes.js?v=6",
+      "css/style.css?v=91",
+      "js/projects-data.js?v=39",
+      "js/image-sizes.js?v=10",
       "js/main.js?v=9",
-      "js/menu.js?v=69",
+      "js/menu.js?v=76",
       "js/theme.js?v=1",
       "js/loader3d.js?v=20",
       "js/loader3d-core.js?v=2",
@@ -138,8 +138,8 @@
     ];
     /* only materials.html and project.html load this one, so it is warmed with
        the page that needs it rather than on every hover anywhere. */
-    var MATERIALS_DATA = "js/materials-data.js?v=12";
-    var PROJECT_JS = "js/project.js?v=26";   // the product page script (2026-11-03)
+    var MATERIALS_DATA = "js/materials-data.js?v=13";
+    var PROJECT_JS = "js/project.js?v=33";   // the product page script (2026-11-03)
     var MV_LIB  = "js/vendor/model-viewer.min.js?v=2";
     var MODEL_V = "?v=3";      // must match the model-viewer data-src in project.html
     var MECH_V  = "?v=37";     // must match the mechanism iframe src in js/project.js
@@ -232,7 +232,7 @@
     return { labels: labels, buckets: buckets };
   }
 
-  /* Each project has its own page now (kart.html, neb.html, ...), so the key
+  /* Each project has its own page now (trak.html, neb.html, ...), so the key
      comes off <body data-project>. The ?p= form is still read for
      project.html itself, which forwards to the clean URL. */
   function currentKey(){
@@ -568,7 +568,7 @@
        short (56 x 55). With real display scaling (Chromium started with
        --force-device-scale-factor, which is what Windows at 125 or 150
        percent is) header and footer show all four joins, 18 to 31 percent
-       ink, on about, kart, contact and solutions at 100, 125, 150, 175 and
+       ink, on about, trak, contact and solutions at 100, 125, 150, 175 and
        200 percent (40 of 40). A layout nudge to whole device pixels was
        tried and changed neither result, so it is not here. Measure the logo
        with real scaling only. */

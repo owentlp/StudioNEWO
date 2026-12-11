@@ -185,7 +185,7 @@
   var pinned = false, started3d = false, pinCap = null;
   /* If the cap fires, the 3D path is ABANDONED, not just unpinned. The old
      code only unpinned, so on a cold cache (three.js + STL downloading inside
-     the worker while the KART GLB hogs the connection) the animation could
+     the worker while the TRAK GLB hogs the connection) the animation could
      arrive AFTER the cap, start tumbling on an unpinned loader, and then
      body.ready would fade the loader out mid-turn - the "glitches out on a
      fresh tab" bug. Now a late 3D path is torn down and the loader simply
@@ -271,7 +271,7 @@
      clicking through three projects cost about eight seconds at the logo even
      though everything after the first page was served from cache.
 
-     "This page" is the path plus the ?p= project, so KART and NEB count
+     "This page" is the path plus the ?p= project, so TRAK and NEB count
      separately. It is kept in localStorage with a time stamp and expires after
      24 hours (2 Nov 2026, site review Q33; it was sessionStorage, once per tab,
      so a middle-click from the home cards replayed the whole sequence). Coming
@@ -405,7 +405,7 @@
            drawn during the fade. */
         unpin();
         // The canvas is an OffscreenCanvas holding a live WebGL context, and
-        // browsers allow only a handful of those per page - on KART the page
+        // browsers allow only a handful of those per page - on TRAK the page
         // goes on to want one for model-viewer. Drop it once the fade is done.
         setTimeout(function(){
           try { w.terminate(); } catch(e){}

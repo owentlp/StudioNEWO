@@ -5,18 +5,21 @@
    <script> at the same place the inline block sat, after projects-data.js,
    materials-data.js, image-sizes.js, main.js and menu.js, so it still runs
    in the same order with the same globals. Edit THIS file, not the generated
-   kart / halo / omni / neb / flow .html pages. */
+   trak / halo / omni / neb / flow .html pages. */
 (function(){
   /* ---- LEGACY URL REDIRECT ----
-     project.html?p=kart was the only address a project had until 2026-09-16.
+     project.html?p=trak was the only address a project had until 2026-09-16.
      Anything already shared, bookmarked or indexed still uses it, so it is
      forwarded to the clean path rather than left to rot. replace(), not
      assign(), so the old URL does not sit in the back button. Only from
      project.html itself - the generated wrappers carry data-project and must
-     never redirect, or kart.html would bounce to kart.html forever. */
+     never redirect, or trak.html would bounce to trak.html forever. */
   if(!document.body.getAttribute("data-project")){
     var legacy = null;
     try { legacy = new URLSearchParams(location.search).get("p"); } catch(e){}
+    /* OLD IDS (8 Dec 2026): KART was renamed TRAK; project.html?p=kart still lands on trak.html. */
+    var OLD_IDS = { kart:"trak" };
+    if(legacy && Object.prototype.hasOwnProperty.call(OLD_IDS, legacy)) legacy = OLD_IDS[legacy];
     if(legacy && Object.prototype.hasOwnProperty.call(PROJECTS, legacy)){
       var keep = location.search.replace(/[?&]p=[^&]*/, "").replace(/^&/, "?");
       location.replace(legacy + ".html" + (keep && keep !== "?" ? keep : "") + location.hash);
@@ -25,7 +28,7 @@
   }
 
   /* WHICH PROJECT THIS PAGE IS.
-     The generated per-project wrappers (kart.html, neb.html, ...) carry it on
+     The generated per-project wrappers (trak.html, neb.html, ...) carry it on
      <body data-project="...">, so the page knows before a query string is
      involved and the URL can stay clean. project.html?p=<id> still works and
      is what the legacy redirect below leans on. */
@@ -44,7 +47,7 @@
   var base = "projects/" + id + "/";
   document.title = p.title + (p.kind ? ", " + p.kind : "") + " · STUDIO NEWO";
 
-  // WIREFRAME MODE: add &wire to the URL (project.html?p=kart&wire) to see the
+  // WIREFRAME MODE: add &wire to the URL (project.html?p=trak&wire) to see the
   // page as a layout skeleton - photos/video/model become labelled placeholder
   // boxes, text keeps its real copy but every block is outlined, and the whole
   // page (including the process section) is shown. Purely a planning view;
@@ -101,7 +104,7 @@
     };
     if(real(p.date)) ld.dateCreated = p.date;
     if(real(p.summary)) ld.description = plain(p.summary);
-    /* kart/halo/omni/neb/flow.html carry this in their HTML already
+    /* trak/halo/omni/neb/flow.html carry this in their HTML already
        (tools/make-project-pages.py, same fields), so it exists without JS;
        only the bare template gets it from here */
     if(document.head.querySelector('script[type="application/ld+json"]')) return;
@@ -133,7 +136,7 @@
   var GAL_SIZES  = "(max-width:760px) 58vw, 25vw";
   /* The hero photo is 7 of 12 columns over 900 wide (57vw measured), 6 with a demo video (.hero.has-vid,
      49vw), and the full width at 900 and under. Until the 16 Nov review (S7) this said 58vw for every
-     product and from 761, so KART and HALO could fetch a larger hero than they show and a tablet a
+     product and from 761, so TRAK and HALO could fetch a larger hero than they show and a tablet a
      smaller one. Keep in step with HERO_SIZES in tools/make-project-pages.py. */
   function heroSizes(vid){ return "(max-width:900px) 100vw, " + (vid ? "49vw" : "58vw"); }
   /* Scatter cells span between 2 and 12 of the 12 columns, and the span is
@@ -166,11 +169,12 @@
   // so it's not a security issue, but a stray & or < in a caption would have
   // silently broken the markup around it.
   function esc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  /* KEY WORDS (Owen, 19 Nov 2026: "marked block"). The copy marks its key words with two asterisks each
+  /* KEY WORDS (Owen, 19 Nov 2026; marked blocks again from 8 Dec 2026, a soft tint). The copy marks its key words with two asterisks each
      side, **like this** (each product's copy.txt, carried into js/projects-data.js). em() turns a marked
      run into <span class="em">; a full stop right after it joins the block. plain() takes the marks off
-     for anything that is not body text (descriptions for search and sharing). The block itself is drawn
-     further down: search "THE MARKED BLOCK". */
+     for anything that is not body text (descriptions for search and sharing). How a key word looks
+     (a soft block since 8 Dec 2026) is css/style.css "3 KEY WORDS" and the band script further down:
+     search "THE MARKED BLOCK". */
   function plain(s){ return (s==null?"":String(s)).replace(/\*\*/g, ""); }
   function em(s){
     return esc(s).replace(/\*\*([^*]+)\*\*([.!?])?/g, function(m, words, stop){ return '<span class="em">' + words + (stop || "") + '</span>'; }).replace(/\*\*/g, "");
@@ -398,7 +402,28 @@
     return '<div class="cell proc-note matl-note" style="grid-column:'+col+';margin-top:'+mt+'px;">' +
       tagsHtml + lifeHtml +
       '<a class="matl-link" href="materials.html?for='+encodeURIComponent(id)+'">MATERIAL GUIDE &rarr;</a>' +
+      downloadLinks() +
     '</div>';
+  }
+  /* DOWNLOADS (6 Dec 2026, BACKLOG B9): files a visitor can take away, from `downloads` in the data
+     ({ label, file, note }; the file sits in projects/<id>/). Same text link as MATERIAL GUIDE, under it.
+     Opens in a new tab (a PDF reads in the browser; the browser's own save is one click from there). */
+  function downloadLinks(){
+    return (p.downloads || []).filter(function(d){ return d && real(d.file) && real(d.label); }).map(function(d){
+      return '<a class="matl-link" href="'+img(d.file)+'" target="_blank" rel="noopener">' +
+        esc(String(d.label).toUpperCase()) + (real(d.note) ? ' (' + esc(String(d.note).toUpperCase()) + ')' : '') + ' &rarr;</a>';
+    }).join('');
+  }
+
+  /* DIMENSION DRAWINGS (Owen, 8 Dec 2026: "add a link to consumer drawings at the top of the page somewhere
+     for all projects"): the public dimension sheets, mm and inch, from `drawings` in the data. One row under
+     the tagline: a level 4 label and two text links (css/style.css "DIMENSION DRAWINGS"). A product with no
+     sheets gets nothing, never a dead link. */
+  function dwgLinks(){
+    var d = p.drawings || {}, a = [];
+    if(real(d.mm))   a.push('<a class="dwg-link" href="'+img(d.mm)+'" target="_blank" rel="noopener" aria-label="Dimension drawings in millimetres (PDF)">MM</a>');
+    if(real(d.inch)) a.push('<a class="dwg-link" href="'+img(d.inch)+'" target="_blank" rel="noopener" aria-label="Dimension drawings in inches (PDF)">IN</a>');
+    return a.length ? '<p class="hero-dwg"><span class="hero-dwg-l">Dimension drawings</span>' + a.join('') + '</p>' : '';
   }
 
   var rnd = mulberry(seedFrom(id));
@@ -572,8 +597,11 @@
      hero to the end of the page, after the 3D model and Process (since 19 Nov
      2026 under its own heading, "Availability", before the next project).
      Its link names the product (&from=<CODE>); the FINISH block adds
-     &finish=<name> to it and to INQUIRE whenever a finish is chosen. */
-  var availNote =
+     &finish=<name> to it and to INQUIRE whenever a finish is chosen.
+     Not made yet (Owen, 7 Dec 2026: "no availability lines until a thing is made"): a product with
+     made:false in its data gets no Availability section at all, neither sentence nor heading.
+     8 Dec 2026: opt-in. Only a product marked made:true in its data shows the section; no mark = none. */
+  var availNote = p.made !== true ? "" :
     '<section class="pj-avail" aria-label="Availability">' + secH("Availability") +
       (real(p.availability) ? '<p class="hero-av">' + esc(p.availability) + '</p>' : '') +
       '<p class="hero-custom">A custom one can be made to order now, in another size, material or finish. ' +
@@ -607,6 +635,7 @@
           '<div class="hero-head">' +
             '<h1 class="hero-title">'+esc(p.title)+'</h1>' +
             (real(p.teaser)?'<p class="hero-tagline">'+esc(p.teaser)+'</p>':'') +
+            dwgLinks() +
           '</div>' +
         '</div>' +
         '<div class="hero-aside-btm">' +
@@ -623,7 +652,7 @@
   // below - each faking a "connected" feel with a vertical overlap hack)
   // into ONE row, model on the left / mechanism on the right, per Owen's
   // explicit request. Falls back to a single full-width column if only one
-  // half has content (only KART currently has either - see solo-model/
+  // half has content (only TRAK currently has either - see solo-model/
   // solo-mech classes below and the matching CSS).
   // The model-viewer element is deliberately bigger than its layout slot
   // (.cad-stage) so a zoomed model floods past it and underlaps the page.
@@ -836,7 +865,7 @@
          has a decoder. Out of the box it fetches one from
          www.gstatic.com/draco/versioned/decoders/1.5.6/ - two requests,
          ~250KB, to a third-party host, on the critical path of the only piece
-         of the page that is not already local. Measured on kart.html: the
+         of the page that is not already local. Measured on trak.html: the
          wrapper and the .wasm cost a round trip each before the model can even
          begin to decode, and the WebAssembly compile that follows is the
          single longest main-thread block on the page. Nothing else on this site
@@ -928,7 +957,7 @@
              scene a SECOND time into a transmission target every frame. So the
              turntable cost roughly 29 MP of fill per frame, forever, competing
              with the compositor for exactly the frames scrolling needed. That
-             was the "KART feels slow" report.
+             was the "TRAK feels slow" report.
              Without it the model draws ONE frame, the loop stops, and the page
              costs nothing until you click into the model - at which point
              model-viewer wakes on its own and idles again when you let go.
@@ -968,7 +997,7 @@
         /* VIEW IN YOUR SPACE (R1-Q1 default, 3 Nov 2026): the last group of the
            control row, under the stage, never on the render. It used to be a
            label pinned over the model (.mv-ar-row, absolute at the top of the
-           column), which put the red block on KART's glass and on OMNI's
+           column), which put the red block on TRAK's glass and on OMNI's
            grille at rest, because the resting model reaches up past its slot
            by design. Here it can never touch the model on any product or
            width. The QR panel hangs UP from the button (bottom:100%), over the
@@ -1192,7 +1221,7 @@
           optional `alt` map ({ "hero.jpg": "..." }) replaces those photos'
           descriptions; without it the default alt stays;
        3. writes the option into the INQUIRE and ASK ABOUT CUSTOM links
-          (contact.html?about=KART&finish=Walnut, ...&from=KART&finish=Walnut);
+          (contact.html?about=TRAK&finish=Walnut, ...&from=TRAK&finish=Walnut);
        4. remembers the choice for this tab (sessionStorage, review Q21) and
           keeps it in the address (?finish=<id>, history.replaceState, no new
           history entry), so a copied or shared link opens in that finish;
@@ -1517,7 +1546,7 @@
 
     /* ---------- tell the mechanism when it is actually on screen ----------
        The mechanisms run requestAnimationFrame loops that repaint a large
-       canvas (KART) or a field of SVG wavefronts (OMNI) every frame. Inside an
+       canvas (TRAK) or a field of SVG wavefronts (OMNI) every frame. Inside an
        iframe they have no reliable way to know they have been scrolled past -
        browsers throttle offscreen iframes inconsistently - so they were still
        painting while you were reading something else further down the page,
@@ -1743,7 +1772,20 @@
         plan.push({ r:needAll(exSamples[i], ty), ty:ty });
       }
       var g = homeR / Math.max(homeR, plan[0].r);
-      plan.forEach(function(q){ q.r = Math.max(homeR, q.r * g); });
+      /* THE VIEWER'S OWN EDGE (7 Dec 2026, FLOW review S1). The scale g lets the
+         parts pass the soft bounds above, which is fine: they overlap the page.
+         But past the model element's own edge nothing is drawn, so a tall
+         explode lost its top part there (FLOW's top cap on a phone, where the
+         element is as tall as the window allows). A second, hard fit keeps
+         every part inside the element itself (its real width and height, no
+         margin), scaled the same way so the first frame does not jump. It
+         changes nothing where the element is big enough (desktop). */
+      var m = new DOMMatrix(getComputedStyle(mv).transform), sc = Math.sqrt(m.a * m.a + m.b * m.b) || 1;
+      var hw = mv.offsetWidth * sc / 2, hb = { half:b.half, l:hw, r:hw, u:b.half, d:b.half };
+      function hardAll(s, ty){ var x = 0; for(var a = 0; a < 24; a++) x = Math.max(x, exNeed(s, a * Math.PI / 12, ph, ty, hb)); return x; }
+      var hard = plan.map(function(q, i){ return hardAll(exSamples[i], q.ty); });
+      var h = homeR / Math.max(homeR, hard[0]);
+      plan.forEach(function(q, i){ q.r = Math.max(homeR, q.r * g, hard[i] * h); });
       return plan;
     }
     // radius and look-at height for explode progress k (0..1)
@@ -1791,7 +1833,7 @@
     /* The estimate is the model's bounding box seen from the home camera angle:
        height times sin(phi) plus HALF the depth times cos(phi), so a box seen
        from above counts some of its top face. Half, because perspective shrinks
-       the far edge: calibrated against the rendered pixels of KART (a tall
+       the far edge: calibrated against the rendered pixels of TRAK (a tall
        cylinder) and OMNI (a cube), where the full depth over-shot by ~10 points
        and none under-shot by 4 to 12. */
     var OVERLAP_AIM = 0.15, OVERLAP_MAX = 0.19;
@@ -1874,7 +1916,7 @@
     }
     /* ---------- THE SIZE AT REST: THE LARGEST THAT FITS (Owen, 3 Nov 2026) ----------
        "size it to the max size that fits". Replaces the --model-fill wish and
-       its 1.2 x window-height cap (which put KART taller than a desktop
+       its 1.2 x window-height cap (which put TRAK taller than a desktop
        window). The resting model is now the largest size at which the WHOLE
        model and the control bar under it fit in the window, with FIT_MARGIN
        above and below. Solved, not authored, for every product and width:
@@ -2504,18 +2546,57 @@
         mv.animationName = exName;
         mv.pause();
         try { mv.currentTime = 0; } catch(e){}
-        var open = false, raf = null;
+        /* STOP AFTER THE FIRST STAGE (Owen, 7 Dec 2026, every product): a staged
+           clip rests at the end of stage 1 (main parts apart, internals still
+           inside); the next press opens the internals, the one after closes it.
+           Stage 1's end is read from the clip itself: the first key where the set
+           of moving parts changes (export_web.py samples staged explodes, 20 keys
+           a stage). A clip where every part moves throughout has no stop and
+           opens and closes in one press, as before. Nothing per product. */
+        function stageOneEnd(){
+          try {
+            var sc = mvScene(), clips = sc && (sc.animations || (sc._gltf && sc._gltf.animations)) || [];
+            if(!clips.length && sc && sc.animationsByName) clips = Array.from(sc.animationsByName.values());
+            var clip = clips.filter(function(c){ return c && c.name === exName; })[0];
+            if(!clip || !clip.tracks) return null;
+            var tr = clip.tracks.filter(function(t){ return t.times && t.times.length > 2; });
+            if(!tr.length) return null;
+            // the key count most tracks share (one odd track must not throw the rest away)
+            var cnt = {}; tr.forEach(function(t){ cnt[t.times.length] = (cnt[t.times.length] || 0) + 1; });
+            var n = +Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; })[0];
+            tr = tr.filter(function(t){ return t.times.length === n; });
+            var T = tr[0].times;
+            var big = 0, mv_ = tr.map(function(t){
+              var s = t.values.length / n, d = [];
+              for(var i = 0; i < n - 1; i++){
+                var q = 0; for(var c = 0; c < s; c++){ var x = t.values[(i+1)*s + c] - t.values[i*s + c]; q += x*x; }
+                d.push(Math.sqrt(q)); if(d[i] > big) big = d[i];
+              }
+              return d;
+            });
+            if(!(big > 0)) return null;
+            function set(i){ return mv_.map(function(d){ return d[i] > big * 1e-4 ? 1 : 0; }).join(""); }
+            for(var i = 1; i < n - 1; i++) if(set(i) !== set(i - 1)) return T[i];   // clip time, as mv.currentTime reads it
+          } catch(e){}
+          return null;
+        }
+        var exStep = 0, raf = null, t1 = undefined;   // exStep: 0 closed, 1 stage 1, 2 fully open
         exBtn.addEventListener("click", function(){
-          open = !open; exOpen = open;
-          exBtn.classList.toggle("active", open);
-          exBtn.setAttribute("aria-pressed", open ? "true" : "false");   // state in words, not colour only
           // stop a hair short of the end: the clip loops, so currentTime = duration
           // wraps straight back to 0 and the product snaps shut again. Read at
           // click time: right after load, duration is not known yet.
           var dur = Math.max(0, (mv.duration || 1) - 0.02);
+          if(t1 === undefined) t1 = stageOneEnd();
+          var staged = t1 != null && t1 > 0.02 && t1 < dur - 0.02;
+          exStep = staged ? (exStep + 1) % 3 : (exStep ? 0 : 2);
+          var open = exStep > 0; exOpen = open;
+          exBtn.classList.toggle("active", open);
+          // state in words, not colour only: "mixed" at stage 1, more to open
+          exBtn.setAttribute("aria-pressed", exStep === 1 ? "mixed" : open ? "true" : "false");
+          if(exStep === 1) exBtn.title = "Press again to open the internals"; else exBtn.removeAttribute("title");
           if(!exSamples) exSamples = sampleExplode(dur);
           exFit = exPlan();
-          var from = mv.currentTime || 0, to = open ? dur : 0;
+          var from = mv.currentTime || 0, to = exStep === 2 ? dur : exStep === 1 ? t1 : 0;
           var t0 = performance.now(), D = 620;
           var rs = (exFit || [{ r:homeR }]).map(function(q){ return q.r; });
           exLimits(Math.min(homeR, mv.getCameraOrbit().radius), Math.max.apply(null, rs.concat([mv.getCameraOrbit().radius])));
@@ -2719,8 +2800,9 @@
        a grey hairline, so where two bands touch a 2px bridge is drawn across the join, inside both;
      - pieces of one phrase on the same line are joined into one band;
      - no padding: a band ends on its first and last letter, so no word moves.
-     The words turn to the page colour only once the bands are drawn (.em-on), so with no script the
-     copy reads as plain text. Colours are the tokens (--ink band, --page words): right in both themes.
+     8 Dec 2026 (Owen 7 Dec: blocks "made opaque to lessen the blow"): the band is a TINT, --em-mix of ink
+     into the page colour (css/style.css "3 KEY WORDS"), the words stay ink. .em-on is still set once the
+     bands are drawn; css uses it only for the solid strengths (1, 2), where the words take the page colour.
      Redrawn whenever a paragraph rewraps (its size changes, the window changes, the fonts arrive). */
   (function keyWords(){
     var hosts = [];
@@ -2797,7 +2879,7 @@
   /* THE GAP ABOVE PROCESS (Owen, 19 Nov 2026: Process "starts below the mechanism text", with a smaller
      gap above it). The gap is measured from the last thing SEEN in the model and diagram section, not
      from its box: a diagram's frame keeps an empty strip under its drawing and labels (about 110px on
-     KART at 1440), so 72px under the frame looked like 180. --proc-up is that empty strip; css/style.css
+     TRAK at 1440), so 72px under the frame looked like 180. --proc-up is that empty strip; css/style.css
      ("PROJECT LAYOUT", gaps) takes it off the 72px above Process, or above the availability note on a
      page with no Process. What counts as seen: the 3D model's control row, the note, a clip, and inside
      a diagram's frame its words and controls, the box of an SVG drawing, and the drawn part of its canvas (read
@@ -3210,7 +3292,7 @@
     content.querySelectorAll(".fig.vid video").forEach(function(v){ vio.observe(v); });
   }
 
-  // ---------- #model (2026-11-03): Solutions links kart.html#model. The page is
+  // ---------- #model (2026-11-03): Solutions links trak.html#model. The page is
   // built by script, so the browser's own hash jump happens before the section
   // exists. Once the loader has let go AND the model is framed (or the viewer
   // has given up), scroll once so the MODEL is in view, not the section top:
@@ -3348,12 +3430,12 @@
       }));
     }
     // the mechanism iframe: its first paint is a big canvas render, and on
-    // KART it sits beside the model above the fold - it should never pop in
+    // TRAK it sits beside the model above the fold - it should never pop in
     // (or first-paint-jank) after the loader clears
     var mechF = document.getElementById("mechFrame");
     // (guarded by position: a loading="lazy" iframe far below the fold never
     // starts loading until scrolled near, so waiting on it would just burn
-    // the timeout. Near the fold - the KART/OMNI row - it loads immediately.)
+    // the timeout. Near the fold - the TRAK/OMNI row - it loads immediately.)
     if(mechF && mechF.getBoundingClientRect().top < window.innerHeight * 2){
       // review 14 Nov D3: inside a frame (options-test) a lazy iframe this
       // near never started, so the loader waited out its 8 s. Near: load now.
@@ -3660,7 +3742,7 @@
      the model started loading as soon as the visitor scrolled a little way
      down. That put the whole cost of starting it - and it is a lot of cost -
      directly underneath the scroll it was triggered by, which is the worst
-     possible moment for it. Measured on kart.html at 1920x1080, from the
+     possible moment for it. Measured on trak.html at 1920x1080, from the
      instant loadModel() ran:
 
        ~1000ms   parsing and compiling model-viewer.min.js (1.1MB of module,
@@ -3674,7 +3756,7 @@
      Roughly two seconds of main-thread block, arriving in two lumps, on a
      container CPU - call it a few hundred milliseconds on a real desktop. Any
      of it landing mid-scroll reads as the page seizing up, and that is what
-     the "jittery and laggy on desktop" report was. kart.html is the only page
+     the "jittery and laggy on desktop" report was. trak.html is the only page
      with a model AND a mechanism, which is why it was the only page reported.
 
      None of that work gets cheaper, so it moves instead: it now runs on the
@@ -3812,10 +3894,10 @@
             });
           });
         } catch(e){ try { console.warn("gateFirstDraw: texture walk failed:", e); } catch(e2){} tex = []; }
-        /* KART "CRASH" (14 Nov 2026): this used to upload ONE texture per
+        /* TRAK "CRASH" (14 Nov 2026): this used to upload ONE texture per
            animation frame. Chrome gives a window that sits behind other
            windows 1 frame a second, and a background tab none, so the 22
-           KART textures took 11 s to forever; past the 30 s cap below the
+           TRAK textures took 11 s to forever; past the 30 s cap below the
            model then drew ungated, and that one draw blocked the tab for
            4.7 s (measured in Owen's Chrome). Timers keep running in both
            cases, so the upload now runs on setTimeout, as many textures as

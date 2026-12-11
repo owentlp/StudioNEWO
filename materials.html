@@ -35,7 +35,7 @@
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
 <link rel="preload" href="fonts/gost-typeb-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ocr-b.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=88">
+<link rel="stylesheet" href="css/style.css?v=91">
 <style>
   /* page-specific layout only (rebuilt 2026-10-08). One flat page: every
      material in use is visible on one scroll, no accordions. Each category is
@@ -146,7 +146,7 @@
 <p>Used in: <a href="omni.html">OMNI</a></p>
 <p>Among the densest hardwoods, and stiff. A fresh cut turns deep purple as it oxidizes; UV slowly browns it. Mass and stiffness suit speaker enclosures.</p>
 <h3>Cherry</h3>
-<p>Used in: <a href="kart.html">KART</a></p>
+<p>Used in: <a href="trak.html">TRAK</a></p>
 <p>Medium density, uniform grain. Darkens with UV exposure. High machinability.</p>
 <h3>Solid hardwood</h3>
 <p>Used in: <a href="neb.html">NEB</a>, <a href="halo.html">HALO</a></p>
@@ -162,7 +162,7 @@
 <p>Used in: <a href="omni.html">OMNI</a></p>
 <p>Granular finish. High thermal conductivity. Used for acoustic diffusion and heat sinks.</p>
 <h3>Machined aluminum (6061/7075)</h3>
-<p>Used in: <a href="kart.html">KART</a>, <a href="omni.html">OMNI</a></p>
+<p>Used in: <a href="trak.html">TRAK</a>, <a href="omni.html">OMNI</a></p>
 <p>High precision tolerances. Used for structural standoffs and rigid chassis.</p>
 <h3>Mild sheet steel</h3>
 <p>Used in: <a href="flow.html">FLOW</a></p>
@@ -172,7 +172,7 @@
 <h2>GLASS</h2>
 <p>Used where light has to pass through or be softened. Glass outlasts almost anything if it is not broken.</p>
 <h3>Frosted glass</h3>
-<p>Used in: <a href="kart.html">KART</a></p>
+<p>Used in: <a href="trak.html">TRAK</a></p>
 <p>Acid-etched or sandblasted. Diffuses light output to soften LED hot spots.</p>
 <h3>Borosilicate glass</h3>
 <p>Used in: <a href="halo.html">HALO</a></p>
@@ -215,10 +215,10 @@
 </footer>
 
 
-<script src="js/materials-data.js?v=12"></script>
-<script src="js/projects-data.js?v=34"></script>
+<script src="js/materials-data.js?v=13"></script>
+<script src="js/projects-data.js?v=39"></script>
 <script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=69"></script>
+<script src="js/menu.js?v=76"></script>
 <script>
 (function(){
   function esc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -373,7 +373,7 @@
     (inside || open[open.length - 1]).focus();
   });
 
-  /* Arriving from a project page: materials.html?for=kart marks that
+  /* Arriving from a project page: materials.html?for=trak marks that
      project's materials in red, and #<slug> scrolls to the chip that was
      clicked (without a slug, to the first of the project's materials). */
   var FOR = "";
@@ -389,7 +389,7 @@
     });
   }
   /* ASK ABOUT CUSTOM names the product the visitor came from (3 Nov 2026,
-     UX T5): materials.html?for=kart sends contact.html?about=Custom&from=KART,
+     UX T5): materials.html?for=trak sends contact.html?about=Custom&from=TRAK,
      the same link the product page's own custom line uses. */
   var P = (typeof PROJECTS !== "undefined") ? PROJECTS : {};
   if(FOR && P[FOR] && real(P[FOR].title)){
