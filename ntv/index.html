@@ -71,7 +71,7 @@ video::cue{font-family:system-ui,sans-serif;font-weight:600;line-height:1.25;col
 /* the lock: a real input (for the phone keyboard) laid over the drawn code box; its own letters are not shown */
 #code{position:fixed;z-index:6;background:transparent;border:0;outline:0;color:transparent;caret-color:var(--fg);font:16px monospace;text-transform:uppercase;letter-spacing:.3em;padding:0 .5em}
 #code[hidden]{display:none}
-/* the loading mark: the site's tumbling logo, drawn in the scheme's colour with raster lines and a glow */
+/* the loading mark: the site's tumbling logo, drawn in the scheme's colour with the HUD's glow */
 #ld{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
 #ld[hidden]{display:none}
 </style>
@@ -116,6 +116,7 @@ function metrics() {
   if (coarse) { const min = PHONE ? 28 : Math.min(44, Math.floor(H / 9)); if (CH < min) { pv = Math.round((min - RH) / 2); CH = RH + 2 * pv } }  // rows a finger can hit
   NARROW = W < 700;  // a phone held upright: wider channel names in the guide, the time line on its own row
   fw = Math.max(1.5, RH * .09); sw = RH * .15; MG = Math.round(RH * 1.2); K = H / 960;
+  LITE = '';
   document.documentElement.style.setProperty('--rh', RH + 'px');
   const cs = $('#cueSize') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'cueSize' }));  // ::cue takes no var()
   cs.textContent = `video::cue{font-size:${Math.round(RH * 2)}px}`;
@@ -187,18 +188,23 @@ function catPages() {
 }
 const pageOf = c => Math.max(0, catPages().findIndex(p => p.includes(c)));
 const pageList = () => { const ps = catPages(); catPage = Math.min(catPage, ps.length - 1); return ps[catPage] };
-const nextPage = () => { catPage = (catPage + 1) % catPages().length };
-function topRow() {  // the menu row: categories, the last cell an arrow to the next set
-  const n = cellsPerRow(), per = n - 1, list = pageList(), pages = catPages().length;
-  const MOD = W / n;
+const nextPage = () => { catPage = Math.min(catPages().length - 1, catPage + 1) };
+const prevPage = () => { catPage = Math.max(0, catPage - 1) };
+function topRow() {  // the menu row: categories; the last cell an arrow to the next set, and once there are sets to the
+  // left the first cell is an arrow back to them (Owen, 11 Dec 2026). Neither wraps: an arrow with nothing beyond it is dim.
+  const n = cellsPerRow(), per = n - 1, list = pageList(), pages = catPages().length, left = catPage > 0;
+  const MOD = W / (n + (left ? 1 : 0)), x0 = left ? MOD : 0;
   let s = '';
-  list.forEach((c, i) => { s += cell({ x: i * MOD, y: 0, w: MOD, t: catShort(c), m: c === cat ? 's' : '', id: 'cat:' + c, act: () => pickCat(c) }) });
-  for (let i = list.length; i < per; i++) s += `<rect x="${fx(i * MOD)}" y="0" width="${fx(MOD)}" height="${CH}"/>`;
-  const ax = per * MOD, id = 'more', on = hov === id;
-  hits.push({ x: ax, y: 0, w: MOD, h: CH, id }); acts[id] = () => { nextPage(); draw() };
-  const cx = ax + MOD / 2, cy = CH / 2, a = RH * .9, b = RH * .45;
-  s += `<rect x="${fx(ax)}" y="0" width="${fx(MOD)}" height="${CH}" class="${on ? 'sel' : ''}"/>`
-    + `<path class="t ${on ? 'k' : pages > 1 ? '' : 'd'}" d="M${fx(cx - a)} ${fx(cy)}H${fx(cx + a)}M${fx(cx + a - b)} ${fx(cy - b)}L${fx(cx + a)} ${fx(cy)}L${fx(cx + a - b)} ${fx(cy + b)}"/>`;
+  const arrow = (ax, id, dir, live, act) => {
+    const on = hov === id, cx = ax + MOD / 2, cy = CH / 2, a = RH * .9 * dir, b = RH * .45;
+    hits.push({ x: ax, y: 0, w: MOD, h: CH, id }); acts[id] = act;
+    return `<rect x="${fx(ax)}" y="0" width="${fx(MOD)}" height="${CH}" class="${on && live ? 'sel' : ''}"/>`
+      + `<path class="t ${!live ? 'd' : on ? 'k' : ''}" d="M${fx(cx - a)} ${fx(cy)}H${fx(cx + a)}M${fx(cx + a - b * dir)} ${fx(cy - b)}L${fx(cx + a)} ${fx(cy)}L${fx(cx + a - b * dir)} ${fx(cy + b)}"/>`;
+  };
+  if (left) s += arrow(0, 'prev', -1, true, () => { prevPage(); draw() });
+  list.forEach((c, i) => { s += cell({ x: x0 + i * MOD, y: 0, w: MOD, t: catShort(c), m: c === cat ? 's' : '', id: 'cat:' + c, act: () => pickCat(c) }) });
+  for (let i = list.length; i < per; i++) s += `<rect x="${fx(x0 + i * MOD)}" y="0" width="${fx(MOD)}" height="${CH}"/>`;
+  s += arrow(x0 + per * MOD, 'more', 1, catPage < pages - 1, () => { nextPage(); draw() });
   return s;
 }
 const hm = t => { const d = new Date(t * 1000); return ((d.getHours() + 11) % 12 + 1) + ':' + String(d.getMinutes()).padStart(2, '0') };
@@ -345,6 +351,7 @@ function draw() {
 // The glow: crtK (white core, soft halo) for white, orange, off pixels and black; for the others the core keeps the
 // stroke colour and the halos are flooded with the scheme's colour (mockup filters kS, kG, kR)
 function defs() {
+  if (coarse) return LITE || (LITE = liteDefs());
   const k = K, filt = `<defs><filter id="crtK" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">`
     + `<feGaussianBlur in="SourceGraphic" stdDeviation="${fx(1 * k)}" result="c"/><feGaussianBlur in="SourceGraphic" stdDeviation="${fx(4 * k)}" result="b1"/><feGaussianBlur in="SourceGraphic" stdDeviation="${fx(12 * k)}" result="b2"/>`
     + `<feComponentTransfer in="c" result="c2"><feFuncA type="linear" slope="1.5"/></feComponentTransfer><feComponentTransfer in="b1" result="g1"><feFuncA type="linear" slope=".5"/></feComponentTransfer>`
@@ -355,6 +362,15 @@ function defs() {
     + `<feComponentTransfer in="c" result="c2"><feFuncA type="linear" slope="1.5"/></feComponentTransfer><feComponentTransfer in="h1" result="g1"><feFuncA type="linear" slope="${f[3]}"/></feComponentTransfer>`
     + `<feComponentTransfer in="h2" result="g2"><feFuncA type="linear" slope="${f[4]}"/></feComponentTransfer><feMerge><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="c2"/></feMerge></filter>`).join('');
   return filt.replace('</defs>', fl + '</defs>');
+}
+// A phone or tablet (Owen, 11 Dec 2026: "pretty choppy"): one small blur instead of three (the 12 px halo over the whole
+// screen was the cost), built once per size; the crosshair there is drawn without a filter.
+let LITE = '';
+function liteDefs() {
+  const col = { kS: '#6a4cff', kG: '#14c41c', kR: '#ff3b2e' };
+  return '<defs>' + ['crtK', 'kS', 'kG', 'kR'].map(id => `<filter id="${id}" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="${fx(2.5 * K)}" result="b"/>`
+    + (col[id] ? `<feFlood flood-color="${col[id]}" result="f"/><feComposite in="f" in2="b" operator="in" result="b"/>` : '')
+    + `<feComponentTransfer in="b" result="g"><feFuncA type="linear" slope=".9"/></feComponentTransfer><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`).join('') + '</defs>';
 }
 const SCHEMES = [['white', 'White', 'crtK'], ['signal', 'As the photo', 'kS'], ['green', 'Green phosphor', 'kG'], ['plasma', 'Orange', 'crtK'],
   ['red', 'Red', 'kR'], ['lcd', 'Off pixels', 'crtK'], ['black', 'Black', 'crtK']];
@@ -418,7 +434,7 @@ async function loadChannels() {
   let d; try { d = await getJSON(DATA + 'index.json?h=' + Math.floor(Date.now() / 3.6e6)) } catch { building = 'LINE-UP NOT LOADING'; draw(); return setTimeout(loadChannels, 5000) }
   building = ''; FMT = d.formats || {}; EST = d.est || {}; CAPS = d.caps || {}; BUILT = d.built || '';
   all = d.channels.map((r, id) => ({ id, name: r.n, cat: r.c, sub: r.s, kind: KIND[r.k] || 'archive', best: r.b, score: r.sc, fmt: r.f || 'any',
-    tone: r.t, ads: r.ad, series: r.ser, items: r.ni, d: r.d, url: r.u, shuffle: r.sh, ext: r.k === 'x', reel: !!r.rl, nfb: r.k === 'n', yt: r.k === 'y' }));
+    tone: r.t, ads: r.ad, series: r.ser, items: r.ni, d: r.d, url: r.u, shuffle: r.sh, ext: r.k === 'x', reel: !!r.rl, nfb: r.k === 'n', yt: r.k === 'y', ord: !!r.o }));
   order = d.order || []; subOrder = d.sub_order || {}; subRank = d.sub_rank || {}; page2 = d.page2 || []; adsCat = d.ads_cat || 'With Ads';
   // The PC's order throughout (quality build): its category order (Black & White and With Ads last), and a
   // category it does not list just before page 2
@@ -538,7 +554,7 @@ function openChans(k, s, keep) {
 }
 function seasonOf(t) { const m = String(t).match(/\bS(\d+)\s*E\d+/i); return m ? +m[1] : 0 }
 async function openShow(c, at) {
-  if (c.kind === 'live' || c.shuffle || c.mix || c.yt) { play(c); return toLive() }
+  if (c.kind === 'live' || c.shuffle || c.mix || (c.yt && !c.ord)) { play(c); return toLive() }
   const lv = { title: c.name.replace(/\s*\(ad-free\)$/i, ''), kind: 'items', i: 0, rows: [], c };
   TR.stack.push(lv); TR.busy = true; draw();
   let list = null; try { list = await listOf(c) } catch {}
@@ -769,14 +785,23 @@ async function extPick(c, band, after) {  // NASA, Wikimedia Commons, the hand-p
   const x = pickFrom(noRepeat(c, items)); remember(c, x.i, items.length);
   return extItem(x);
 }
-async function embedPick(c, ident) {  // NFB and YouTube: their own players
+async function embedPick(c, ident, after) {  // NFB and YouTube: their own players
   const items = await listOf(c); if (!items.length) return null;
-  const x = ident ? items.find(q => q.i === ident) : pickFrom(noRepeat(c, items));
+  let x, t0 = 0;
+  if (ident) x = items.find(q => q.i === ident);
+  else if (c.ord) {  // a hand-picked YouTube list: in its own order, from where he left it on this device
+    const p = store.get('ypos', {})[c.name];
+    const i = after ? items.findIndex(q => q.i === after) + 1 : Math.max(0, items.findIndex(q => q.i === p?.i));
+    x = items[i % items.length];
+    if (!after && p && p.i === x.i) t0 = p.t || 0;
+  } else x = pickFrom(noRepeat(c, items));
   if (!x) return null;
-  if (!ident) remember(c, x.i, items.length);
+  if (!ident && !c.ord) remember(c, x.i, items.length);
   const id = x.i.split(':').slice(1).join(':'), it = { ident: x.i, title: x.t, year: x.y, mins: x.m, secs: (x.m || 10) * 60 };
   if (c.yt) it.yt = id; else it.embed = 'https://www.nfb.ca/film/' + id + '/embed/player/';
   if (ident) it.picked = true;
+  if (t0 > 5 && t0 < it.secs - 30) it.t0 = Math.floor(t0) - 3;
+  if (c.ord) it.at = items.indexOf(x) + 1, it.of = items.length;
   return it;
 }
 const shufPos = {};
@@ -1282,6 +1307,12 @@ function ccToggle() {
   cc = !cc; store.set('cc', cc);
   [...v.textTracks].forEach(x => x.mode = OUR.has(x) ? (cc ? 'hidden' : 'disabled') : cc ? 'showing' : 'hidden'); pickTracks(); capShow();
   if (cap) cap.asked = true;
+  if (cur?.kind === 'embed' && curItem?.yt) {  // YouTube: its own captions in its own player (the page cannot read or draw them)
+    const tell = m => emb.contentWindow?.postMessage(JSON.stringify({ event: 'command', id: 1, channel: 'widget', ...m }), 'https://www.youtube-nocookie.com');
+    if (cc) { tell({ func: 'loadModule', args: ['captions'] }); tell({ func: 'setOption', args: ['captions', 'track', { languageCode: 'en' }] }) }
+    else tell({ func: 'unloadModule', args: ['captions'] });
+    return say(cc ? "Captions on: YouTube's own, where the video has them" : 'Captions off', 3000);
+  }
   say(cc ? (cap?.none && cur?.kind !== 'live' ? 'Captions on: none for this one' : 'Captions on') : 'Captions off', 2000);
 }
 function prefetch(c, t) {  // the next reel's details while this one plays, so End and Skip start at once
@@ -1297,22 +1328,57 @@ function next(c, t, errs) {
   if (t !== token) return;
   const nt = ++token; clearTimeout(timer);
   const keep = nextItem, was = curItem; stop(); nextItem = keep; curItem = was;
-  if (c.kind === 'embed') return playEmbed(c, nt, {});
+  if (c.kind === 'embed') return playEmbed(c, nt, { after: was?.ident, errs });
   return playArchive(c, nt, { next: true }, errs);
 }
 async function playEmbed(c, t, how) {  // NFB and YouTube: their own player; the next film follows after its length
   let item = null;
-  try { item = await embedPick(c, how.cell ? G.cache[c.name].cells[how.cell.j].id : how.picked ? how.picked.ident : null) } catch {}
+  try { item = await embedPick(c, how.cell ? G.cache[c.name].cells[how.cell.j].id : how.picked ? how.picked.ident : null, how.after) } catch {}
   if (t !== token) return;
   if (!item) return say('The film list did not load', 8000);
   item.ch = c.name; curItem = item;
-  emb.src = item.yt ? 'https://www.youtube-nocookie.com/embed/' + item.yt + '?autoplay=1&playsinline=1&enablejsapi=1&origin=' + enc(location.origin) : item.embed;
+  ytHeard = 0; ytReady = 0; ytErrs = how.errs || 0; clearInterval(ytPing);
+  emb.onload = !item.yt ? null : () => {  // the player answers only once it is ready: "listening" every second until it does (as YouTube's own API)
+    clearInterval(ytPing);
+    const tell = m => emb.contentWindow?.postMessage(JSON.stringify(m), 'https://www.youtube-nocookie.com');
+    let n = 0;
+    ytPing = setInterval(() => {
+      if (t !== token || ytHeard) return clearInterval(ytPing);
+      if (++n > 30 && n % 5) return;
+      tell({ event: 'listening', id: 1, channel: 'widget' });
+      ['onStateChange', 'onError'].forEach(ev => tell({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }));
+    }, 1000);
+  };
+  emb.src = item.yt ? 'https://www.youtube-nocookie.com/embed/' + item.yt + '?autoplay=1&playsinline=1&enablejsapi=1' + (cc ? '&cc_load_policy=1&cc_lang_pref=en&hl=en' : '') + (item.t0 ? '&start=' + item.t0 : '') + '&origin=' + enc(location.origin) : item.embed;
   emb.hidden = false;
-  say(item.yt ? 'YouTube may show ads' : (coarse ? 'Tap' : 'Press') + ' play in the NFB player. The next film follows.', 8000);
+  if (c.ord) ytMark(c, item.ident, item.t0 || 0);
+  say(item.yt ? (c.ord ? item.at + ' of ' + item.of + '. ' : '') + 'YouTube may show ads' : (coarse ? 'Tap' : 'Press') + ' play in the NFB player. The next film follows.', 8000);
   hWatch({ kind: 'embed', ch: c.name, ident: item.ident, file: '', title: item.title, year: item.year, pos: 0, dur: item.secs || 0 });
   const secs = +item.secs || (item.mins || 10) * 60;
   embTimer = setTimeout(() => t === token && next(c, t, 0), (secs * 1.05 + 30) * 1000);
 }
+// YouTube's player reports over postMessage: the end of a video (the next one follows at once, not on the length timer),
+// a video that is gone or may not be embedded (stepped over; 6 in a row stops the channel), and the place (kept for his own lists).
+let ytHeard = 0, ytReady = 0, ytErrs = 0, ytPing = 0, ytSaved = 0;
+function ytMark(c, i, t) { const p = store.get('ypos', {}); p[c.name] = { i, t: Math.floor(t) }; store.set('ypos', p) }
+addEventListener('message', e => {
+  if (e.origin !== 'https://www.youtube-nocookie.com' || e.source !== emb.contentWindow || cur?.kind !== 'embed' || !curItem?.yt) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
+  const c = cur, t = token;
+  if (/^(initialDelivery|onReady|alreadyInitialized)$/.test(d.event)) ytReady = 1;
+  if (!ytReady) return;
+  if (!ytHeard) { ytHeard = 1; clearTimeout(embTimer) }  // the player talks: its own "ended" moves the list on (a paused video is left alone)
+  const state = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' ? d.info?.playerState : undefined;
+  const pos = d.event === 'infoDelivery' && isFinite(d.info?.currentTime) ? d.info.currentTime : null;
+  if (state === 1) ytErrs = 0;
+  if (pos != null && c.ord && Date.now() - ytSaved > 10000) { ytSaved = Date.now(); ytMark(c, curItem.ident, pos) }
+  if (state === 0) { ytReady = 0; next(c, t, 0) }
+  else if (d.event === 'onError') {
+    ytReady = 0;
+    if (ytErrs >= 5) return say('YouTube is not playing these videos here', 10000);
+    say('Video not available: the next one', 4000); next(c, t, ytErrs + 1);
+  }
+});
 function playPicked(c, ident, file, t0) {  // a reel he chose in the tree: no runtime band, the next one follows in order
   const keepMode = mode; play(c, { picked: { ident, file, t: t0 || 0 } }); mode = keepMode === 'tree' ? 'live' : keepMode; TR.stack = []; draw();
 }
@@ -1410,7 +1476,7 @@ function skip() {
 let mx = -1, my = -1, idle = 0;
 function cross() {  // the crosshair: the same stroke and glow as the cell lines
   XH.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  XH.innerHTML = mx < 0 ? '' : defs() + `<g filter="url(#${SC.f})" style="stroke-width:${fx(fw)}px"><path d="M${-OX} ${fx(my)}H${W + OX}M${fx(mx)} ${-OY}V${H + OY}"/></g>`;
+  XH.innerHTML = mx < 0 ? '' : (coarse ? '' : defs()) + `<g ${coarse ? '' : `filter="url(#${SC.f})"`} style="stroke-width:${fx(fw)}px"><path d="M${-OX} ${fx(my)}H${W + OX}M${fx(mx)} ${-OY}V${H + OY}"/></g>`;
 }
 function hitAt(x, y) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h.id } return null }
 function wake() { idle = Date.now(); HUD.classList.remove('idle'); XH.classList.remove('off') }
@@ -1470,36 +1536,44 @@ HIT.addEventListener('click', e => { if (dragging) return void (dragging = false
 HIT.addEventListener('mousedown', e => { if (hitAt(e.clientX - OX, e.clientY - OY) === 'scrub' && !faded()) { dragging = 'down'; mx = e.clientX - OX; seekTo(mx) } });
 addEventListener('mouseup', () => { if (dragging === 'moved') setTimeout(() => dragging = false, 0); else dragging = false });
 HIT.addEventListener('dblclick', () => fullscreen());
-// Touch (Owen, 11 Dec 2026): the crosshair follows a dragging finger and the cell under it lights up; lifting the finger on a
-// cell chooses it. A quick flick scrolls instead: up and down a page of rows, left and right the timeline (back, in a list).
-// On the picture (no menu) a swipe is still channel up and down and 30 s back and forward; a tap opens the guide.
-// Dragging along the progress line scrubs.
-let tx0 = 0, ty0 = 0, tt0 = 0, tFaded = false, tMoved = false, tScrub = false;
+// Touch (Owen, 11 Dec 2026, second round: "swiping doesn't really work on the guide"): a drag scrolls, as on any phone.
+// In the guide a drag up or down moves the channels one row for every row height the finger travels, and a drag left or
+// right moves along the timeline; in a list it moves the rows, and a drag to the right goes back; on the menu row a drag
+// left or right turns to the next or last set of categories. A tap chooses. The crosshair follows the finger throughout.
+// On the picture (no menu) a swipe is channel up and down and 30 s back and forward. Dragging the progress line scrubs.
+let tx0 = 0, ty0 = 0, tt0 = 0, tFaded = false, tMoved = false, tScrub = false, tAxis = '', tSteps = 0, tTop = false, tRaf = 0;
 const tp = p => [p.clientX - OX, p.clientY - OY];
-HIT.addEventListener('touchstart', e => { tFaded = faded(); [tx0, ty0] = tp(e.touches[0]); tt0 = Date.now(); tMoved = false; mx = tx0; my = ty0; mouseHov = true; hov = hitAt(mx, my); tScrub = hov === 'scrub' && !tFaded; cross(); wake(); draw() }, { passive: true });
+HIT.addEventListener('touchstart', e => { tFaded = faded(); [tx0, ty0] = tp(e.touches[0]); tt0 = Date.now(); tMoved = false; tAxis = ''; tSteps = 0; mx = tx0; my = ty0; mouseHov = true; hov = hitAt(mx, my);
+  tScrub = hov === 'scrub' && !tFaded; tTop = /^(cat:|more$|prev$)/.test(hov || ''); cross(); wake(); draw() }, { passive: true });
+function dragStep(d) {  // one step of a drag: d > 0 the finger went down or right
+  if (tTop) { if (tAxis === 'x' && Math.abs(tSteps) === 1) {  // one set a drag
+    const n = catPages().length; catPage = Math.max(0, Math.min(n - 1, catPage - d)); hov = null; draw() } return }
+  if (mode === 'tree') {
+    const lv = TR.stack[TR.stack.length - 1]; if (!lv) return;
+    if (tAxis === 'x') { if (d > 0 && tSteps === 1) back(); return }
+    lv.i = Math.max(0, Math.min(lv.rows.length - 1, lv.i - d)); hov = 'r:' + lv.i; return draw();
+  }
+  G.mouseAt = null; key(tAxis === 'y' ? (d > 0 ? 'ArrowUp' : 'ArrowDown') : (d > 0 ? 'ArrowLeft' : 'ArrowRight'));
+}
 HIT.addEventListener('touchmove', e => {
-  [mx, my] = tp(e.touches[0]); wake(); cross();
-  if (Math.hypot(mx - tx0, my - ty0) > RH * 1.5) tMoved = true;
-  if (locked || (tFaded && mode !== 'live')) return;
+  [mx, my] = tp(e.touches[0]); idle = Date.now();
+  if (!tRaf) tRaf = requestAnimationFrame(() => { tRaf = 0; cross() });  // the crosshair at most once a frame
+  const dx = mx - tx0, dy = my - ty0;
+  if (Math.hypot(dx, dy) > RH * 1.5) tMoved = true;
+  if (!tMoved || locked || (tFaded && mode !== 'live')) return;
   if (tScrub) { hov = 'scrub'; return seekTo(mx) }
-  if (mode === 'live') return;
-  const id = hitAt(mx, my); if (id !== hov) { hov = id; follow(id); draw() }
+  if (mode === 'live' && !tTop) return;
+  if (!tAxis) tAxis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
+  const want = Math.trunc((tAxis === 'y' ? dy / CH : dx / Math.max(56, W / 5)));
+  let n = 0; while (tSteps !== want && n++ < 12) { const d = want > tSteps ? 1 : -1; tSteps += d; dragStep(d) }
 }, { passive: true });
 HIT.addEventListener('touchend', e => {
   e.preventDefault();
-  const [x, y] = tp(e.changedTouches[0]), dx = x - tx0, dy = y - ty0, big = RH * 3, dt = Date.now() - tt0, far = Math.max(Math.abs(dx), Math.abs(dy)) > big;
+  const [x, y] = tp(e.changedTouches[0]), dx = x - tx0, dy = y - ty0, far = Math.max(Math.abs(dx), Math.abs(dy)) > RH * 3;
   if (tFaded && mode !== 'live') return;  // the touch only brought the faded menu back
   if (locked || !tMoved) return tapAt(tx0, ty0);
-  if (tScrub) return;
-  const vert = Math.abs(dy) > Math.abs(dx);
-  if (mode === 'live') { if (far) key(vert ? (dy < 0 ? 'ArrowDown' : 'ArrowUp') : (dx < 0 ? 'ArrowRight' : 'ArrowLeft')); return }
-  if (far && dt < 350) {  // a flick
-    if (!vert) key(dx < 0 ? 'ArrowRight' : 'ArrowLeft');
-    else if (mode === 'tree') key(dy < 0 ? 'PageDown' : 'PageUp');
-    else for (let i = Math.max(1, (G.shown?.length || 3) - 1); i > 0; i--) key(dy < 0 ? 'ArrowDown' : 'ArrowUp');
-    mx = -1; return cross();
-  }
-  const id = hitAt(x, y); if (id && acts[id]) acts[id]();  // a drag: the cell the finger left is chosen
+  if (tScrub || mode !== 'live' || tAxis) return;  // a menu drag has already scrolled
+  if (far) key(Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'ArrowDown' : 'ArrowUp') : (dx < 0 ? 'ArrowRight' : 'ArrowLeft'));
 });
 function fullscreen() {  // an iPhone has no page fullscreen: its own video fullscreen stands in
   if (document.fullscreenElement) return document.exitFullscreen();
@@ -1524,10 +1598,10 @@ function key(k) {
   }
   if (zone === 'top') {
     const list = pageList();
-    if (k === 'ArrowLeft') topI = Math.max(0, topI - 1);
-    if (k === 'ArrowRight') { if (topI >= list.length) { nextPage(); topI = 0 } else topI++ }
+    if (k === 'ArrowLeft') { if (topI === 0 && catPage > 0) { prevPage(); topI = pageList().length - 1 } else topI = Math.max(0, topI - 1) }
+    if (k === 'ArrowRight') { if (topI >= list.length) { if (catPage < catPages().length - 1) { nextPage(); topI = 0 } } else topI++ }
     if (k === 'ArrowDown') { zone = 'grid'; hov = null }
-    if (k === 'Enter') { if (topI >= list.length) { nextPage(); topI = 0 } else { pickCat(list[topI]); zone = 'top' } }
+    if (k === 'Enter') { if (topI >= list.length) { if (catPage < catPages().length - 1) { nextPage(); topI = 0 } } else { pickCat(list[topI]); zone = 'top' } }
     hov = zone === 'top' ? (topI >= list.length ? 'more' : 'cat:' + list[topI]) : hov;
     return draw();
   }
@@ -1588,7 +1662,7 @@ addEventListener('keydown', e => {
   if (l === 'e') return openTree();
 });
 // ---- the loading mark (Owen, 11 Dec 2026): the site's tumbling 3D logo (js/loader3d-core.js and -mesh.js, fetched the first
-// time it is needed) while a channel tunes or a reel waits for data; drawn in the scheme's colour, with raster lines and a glow ----
+// time it is needed) while a channel tunes or a reel waits for data; drawn in the scheme's colour with the HUD's glow (no raster lines: Owen, 11 Dec 2026) ----
 const LD = { cv: $('#ld'), on: false, since: 0, seg: 0, t0: 0 };
 const ldNeed = () => !locked && !paused && !needClick && emb.hidden && (cur ? !v.error && (v.readyState < 3 || v.seeking) : !all.length);
 function ldInit() {
@@ -1613,8 +1687,6 @@ function ldFrame(now) {
     g.globalCompositeOperation = 'multiply'; g.fillStyle = fg; g.fillRect(0, 0, px, px);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(LD.gl, 0, 0);
   } else { g.drawImage(LD.gl, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = fg; g.fillRect(0, 0, px, px) }
-  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.55)';  // raster lines
-  const st = Math.max(1, Math.round(px / 90)); for (let y = 0; y < px; y += st * 2) g.fillRect(0, y, px, st);
 }
 setInterval(() => {
   const need = ldNeed(), now = Date.now();
