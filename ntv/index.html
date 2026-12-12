@@ -287,7 +287,8 @@ function bottomRow() {  // LIVE or STOPPED, the title in a soft box, season and 
   const dur = live ? 0 : (isFinite(v.duration) ? v.duration : (curItem?.mins || 0) * 60), at = live ? (Date.now() / 1000 - (tunedAt || Date.now() / 1000)) : v.currentTime || 0;
   const tm = mmss(at) + ' / ' + mmss(dur), TPX = RH, TPY = Math.round(RH * .25), TR_ = Math.round(RH * .35);
   // A phone held upright: the time line and the time on a row of their own above LIVE and the title (site version)
-  const ty = NARROW ? by - CH - 2 * TPY : by, tx = W - MG - tw(tm);
+  const vw = !coarse && canVote() ? Math.round(CH * 1.2) : 0;  // the two vote cells, right of the time (a phone has them in its row of cells)
+  const ty = NARROW ? by - CH - 2 * TPY : by, tx = W - MG - tw(tm) - (vw ? 2 * vw + 2 * ph : 0);
   const bx = MG + tw(lv) + 2 * ph, x2 = tx - 2 * ph, x1 = NARROW ? MG : Math.max(x2 - W * .22, bx + RH * 6);  // a short line just before the time (Owen, 11 Dec 2026)
   const room = Math.max(RH * 4, (NARROW ? W - MG : x1) - bx - 2 * TPX - (ep ? tw(ep) + 4 * ph : 0) - RH);
   while (title.length > 3 && tw(title) > room) title = title.slice(0, -2).trim() + '.';
@@ -308,18 +309,45 @@ function bottomRow() {  // LIVE or STOPPED, the title in a soft box, season and 
     } else SCRUB = null;
   } else SCRUB = null;
   s += plain(tx, ty, tm);
+  if (vw) s += voteCell(W - MG - 2 * vw, ty, vw, 1, 'vup') + voteCell(W - MG - vw, ty, vw, -1, 'vdn');
   BTOP = ty - TPY;
   if (coarse) {  // a phone or tablet has no keys: GUIDE, CC and FULL as cells, right, above the bottom row (Owen, 11 Dec 2026)
     const y = BTOP - CH - Math.round(RH * .5), bw2 = Math.max(tw('GUIDE') + 2 * ph, 52); let x = W - MG;
-    for (const [t, id, act, on] of [['FULL', 'bfull', fullscreen, !!document.fullscreenElement], ['CC', 'bcc', ccToggle, cc], ['GUIDE', 'bguide', guideToggle, mode === 'guide']]) { x -= bw2; s += cell({ x, y, w: bw2, t, id, act, m: on ? 's' : '' }) }
+    for (const [t, id, act, on] of [['FULL', 'bfull', fullscreen, !!document.fullscreenElement], ['CC', 'bcc', ccToggle, cc], ...(mkCan() ? [['CLIP', 'bclip', mkPress, MK.a != null]] : []), ['GUIDE', 'bguide', guideToggle, mode === 'guide']]) { x -= bw2; s += cell({ x, y, w: bw2, t, id, act, m: on ? 's' : '' }) }
+    if (canVote()) { const w = Math.max(CH, 44); s += voteCell(MG, y, w, 1, 'vup') + voteCell(MG + w, y, w, -1, 'vdn') }  // votes at the left end of the row
     BTOP = y;
   }
+  s += mkRow();
   if (msg && Date.now() < msgT) s += plain(MG, BTOP - CH - RH * .5, msg, '');
   else if (curItem?.credit) s += plain(MG, BTOP - CH - RH * .5, up('Video: ' + curItem.credit), 'd');  // a free licence asks for the maker's name
   return s;
 }
 let BTOP = 0;  // the top of the bottom row (one row, or two on a phone held upright): captions and lists stay above it
 let SCRUB = null, dragging = false;  // the progress line's ends and the reel's length, from the last draw
+// ---- votes (Owen, 12 Dec 2026: "an upvote and downvote button"): two arrow cells and keys L (up) and D (down), on archive.org,
+// NASA and Commons reels; not live TV, YouTube or the NFB. The site has no server: a vote is kept in this browser only
+// (localStorage 'votes', newest 3,000). Down: the reel is skipped at once and not picked again on this device (he can still
+// choose it himself from the guide or a list). Up: the arrow stays lit when the reel plays again; nothing else yet.
+const VT = store.get('votes', {});
+const voteKey = it => it && it.ident ? it.ident + '|' + (it.file || '') : '';
+const voteOf = it => (VT[voteKey(it)] || [0])[0];
+const canVote = () => !!(cur && cur.kind !== 'live' && cur.kind !== 'embed' && emb.hidden && curItem && curItem.ident);
+function vote(d) {
+  wake(); if (!canVote()) return say('No votes on live TV or YouTube', 2500);
+  const k = voteKey(curItem), same = voteOf(curItem) === d;
+  if (same) delete VT[k]; else VT[k] = [d, Math.floor(Date.now() / 1000)];
+  const ks = Object.keys(VT); if (ks.length > 3000) ks.sort((a, b) => VT[a][1] - VT[b][1]).slice(0, ks.length - 3000).forEach(x => delete VT[x]);
+  store.set('votes', VT);
+  say(same ? 'Vote removed' : d > 0 ? 'Voted up' : 'Voted down: not picked again here', 3000);
+  if (!same && d < 0) return skip();
+  draw();
+}
+function voteCell(x, y, w, dir, id) {  // an arrow in a cell: lit while the playing reel carries that vote
+  const on = voteOf(curItem) === dir || hov === id, cx = x + w / 2, cy = y + CH / 2, a = RH * .45 * dir, b = RH * .4;
+  hits.push({ x, y, w, h: CH, id }); acts[id] = () => vote(dir);
+  return `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${CH}" class="${on ? 'sel' : ''}"/>`
+    + `<path class="t ${on ? 'k' : ''}" d="M${fx(cx)} ${fx(cy + a)}V${fx(cy - a)}M${fx(cx - b)} ${fx(cy - a + b * dir)}L${fx(cx)} ${fx(cy - a)}L${fx(cx + b)} ${fx(cy - a + b * dir)}"/>`;
+}
 function seekTo(x) {
   const S = SCRUB; if (!S || cur?.kind === 'live' || !isFinite(v.duration)) return;
   const f = Math.max(0, Math.min(1, (x - S.x1) / (S.x2 - S.x1)));
@@ -339,6 +367,7 @@ let tunedAt = 0, mouseHov = false;
 function draw() {
   hits = []; ncl = 0; for (const k in acts) delete acts[k];
   let s = '';
+  if (CL.on) return clipDraw();
   if (locked) return lockDraw();
   const y1 = H - CH - MG - Math.round(RH * .6) - (NARROW ? CH + 2 * Math.round(RH * .25) : 0);
   s += topRow();  // the menu row stays on the top edge in live mode too (round 20, image 2)
@@ -398,7 +427,9 @@ async function tryCode() {
   if (!s) return codeIn.focus();
   let h = ''; try { h = await sha(s) } catch { lockMsg = 'NEEDS A SECURE PAGE (HTTPS)'; return draw() }
   if (h !== LOCK_HASH) { lockMsg = 'WRONG CODE'; codeIn.value = ''; return draw() }
-  store.set('key', h); unlock();
+  store.set('key', h);
+  if (CL.wait) { codeIn.blur(); return clipOpen(CL.wait) }  // code first (CLIP_FREE off): the clip he was sent, then NTV
+  unlock();
 }
 function unlock() { locked = false; codeIn.hidden = true; codeIn.blur(); lockMsg = ''; hov = null; draw(); loadChannels() }
 const WORDMARK = '<path d="M72.86,0c.92,2.76,1.54,5.65,1.54,8.72,0,15.23-12.35,27.58-27.58,27.58s-27.58-12.35-27.58-27.58c0-3.07.62-5.96,1.54-8.72H0v137.92h65.34c-1.2-3.09-1.92-6.43-1.92-9.95,0-15.23,12.35-27.58,27.58-27.58s27.58,12.35,27.58,27.58c0,3.52-.72,6.86-1.92,9.95h21.26V0h-65.06Z"/><path transform="translate(182.92)" d="M0,0H137.92V99.2A27.58,27.58 0 0 0 99.2,137.92H38.72A27.58,27.58 0 0 0 0,99.2Z"/><path transform="translate(365.84)" d="M0,0H49.68A27.58,27.58 0 1 0 88.24,0H137.92V103.04A27.58,27.58 0 0 0 103.04,137.92H34.88A27.58,27.58 0 0 0 0,103.04Z"/>';
@@ -1015,6 +1046,8 @@ async function playArchive(c, t, how, errs = 0) {
   if (t !== token) return;
   if (!item) return errs < 3 ? playArchive(c, t, {}, errs + 1) : say('The archive is not answering. Try again shortly.', 10000);
   item.ch = c.name; if (fromGuide) item.guide = fromGuide;
+  // voted down on this device: the one after it instead (not when he chose this reel himself; at most 8 in a row)
+  if (voteOf(item) < 0 && !how.picked && !how.cell && !how.preset && (how.down || 0) < 8) { curItem = item; return playArchive(c, ++token, { next: true, down: (how.down || 0) + 1 }, errs) }
   if (!t0) t0 = item.start || (how.picked && how.picked.t) || 0;
   if (item.mins && t0 > item.mins * 60 * .9) t0 = 0;  // the guide's guess at a length ran past the real one: from the start
   delete item.start; curItem = item;
@@ -1308,7 +1341,7 @@ function ccToggle() {
   [...v.textTracks].forEach(x => x.mode = OUR.has(x) ? (cc ? 'hidden' : 'disabled') : cc ? 'showing' : 'hidden'); pickTracks(); capShow();
   if (cap) cap.asked = true;
   if (cur?.kind === 'embed' && curItem?.yt) {  // YouTube: its own captions in its own player (the page cannot read or draw them)
-    const tell = m => emb.contentWindow?.postMessage(JSON.stringify({ event: 'command', id: 1, channel: 'widget', ...m }), 'https://www.youtube-nocookie.com');
+    const tell = m => emb.contentWindow?.postMessage(JSON.stringify({ event: 'command', id: 1, channel: 'widget', ...m }), YT);
     if (cc) { tell({ func: 'loadModule', args: ['captions'] }); tell({ func: 'setOption', args: ['captions', 'track', { languageCode: 'en' }] }) }
     else tell({ func: 'unloadModule', args: ['captions'] });
     return say(cc ? "Captions on: YouTube's own, where the video has them" : 'Captions off', 3000);
@@ -1331,6 +1364,11 @@ function next(c, t, errs) {
   if (c.kind === 'embed') return playEmbed(c, nt, { after: was?.ident, errs });
   return playArchive(c, nt, { next: true }, errs);
 }
+// YouTube's standard player (Owen, 12 Dec 2026; before: youtube-nocookie.com, which never sees a sign-in): a viewer signed in
+// to YouTube with Premium gets no ads, where the browser lets the embedded player see that sign-in (third-party cookies).
+// Nothing here blocks, skips or reads around ads; the page only asks for the standard embed.
+const YT = 'https://www.youtube.com';
+const QUIET = new URLSearchParams(location.search).has('mute');  // ?mute: test windows stay silent, YouTube's player too
 async function playEmbed(c, t, how) {  // NFB and YouTube: their own player; the next film follows after its length
   let item = null;
   try { item = await embedPick(c, how.cell ? G.cache[c.name].cells[how.cell.j].id : how.picked ? how.picked.ident : null, how.after) } catch {}
@@ -1340,7 +1378,7 @@ async function playEmbed(c, t, how) {  // NFB and YouTube: their own player; the
   ytHeard = 0; ytReady = 0; ytErrs = how.errs || 0; clearInterval(ytPing);
   emb.onload = !item.yt ? null : () => {  // the player answers only once it is ready: "listening" every second until it does (as YouTube's own API)
     clearInterval(ytPing);
-    const tell = m => emb.contentWindow?.postMessage(JSON.stringify(m), 'https://www.youtube-nocookie.com');
+    const tell = m => emb.contentWindow?.postMessage(JSON.stringify(m), YT);
     let n = 0;
     ytPing = setInterval(() => {
       if (t !== token || ytHeard) return clearInterval(ytPing);
@@ -1349,10 +1387,10 @@ async function playEmbed(c, t, how) {  // NFB and YouTube: their own player; the
       ['onStateChange', 'onError'].forEach(ev => tell({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }));
     }, 1000);
   };
-  emb.src = item.yt ? 'https://www.youtube-nocookie.com/embed/' + item.yt + '?autoplay=1&playsinline=1&enablejsapi=1' + (cc ? '&cc_load_policy=1&cc_lang_pref=en&hl=en' : '') + (item.t0 ? '&start=' + item.t0 : '') + '&origin=' + enc(location.origin) : item.embed;
+  emb.src = item.yt ? YT + '/embed/' + item.yt + '?autoplay=1&playsinline=1&enablejsapi=1' + (cc ? '&cc_load_policy=1&cc_lang_pref=en&hl=en' : '') + (item.t0 ? '&start=' + item.t0 : '') + (QUIET ? '&mute=1' : '') + '&origin=' + enc(location.origin) : item.embed;
   emb.hidden = false;
   if (c.ord) ytMark(c, item.ident, item.t0 || 0);
-  say(item.yt ? (c.ord ? item.at + ' of ' + item.of + '. ' : '') + 'YouTube may show ads' : (coarse ? 'Tap' : 'Press') + ' play in the NFB player. The next film follows.', 8000);
+  say(item.yt ? (c.ord ? item.at + ' of ' + item.of + '. ' : '') + 'YouTube: no ads when signed in with Premium, else it may show ads' : (coarse ? 'Tap' : 'Press') + ' play in the NFB player. The next film follows.', 8000);
   hWatch({ kind: 'embed', ch: c.name, ident: item.ident, file: '', title: item.title, year: item.year, pos: 0, dur: item.secs || 0 });
   const secs = +item.secs || (item.mins || 10) * 60;
   embTimer = setTimeout(() => t === token && next(c, t, 0), (secs * 1.05 + 30) * 1000);
@@ -1362,7 +1400,7 @@ async function playEmbed(c, t, how) {  // NFB and YouTube: their own player; the
 let ytHeard = 0, ytReady = 0, ytErrs = 0, ytPing = 0, ytSaved = 0;
 function ytMark(c, i, t) { const p = store.get('ypos', {}); p[c.name] = { i, t: Math.floor(t) }; store.set('ypos', p) }
 addEventListener('message', e => {
-  if (e.origin !== 'https://www.youtube-nocookie.com' || e.source !== emb.contentWindow || cur?.kind !== 'embed' || !curItem?.yt) return;
+  if (e.origin !== YT || e.source !== emb.contentWindow || cur?.kind !== 'embed' || !curItem?.yt) return;
   let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
   const c = cur, t = token;
   if (/^(initialDelivery|onReady|alreadyInitialized)$/.test(d.event)) ytReady = 1;
@@ -1483,7 +1521,7 @@ function wake() { idle = Date.now(); HUD.classList.remove('idle'); XH.classList.
 // The HUD (menu row, bottom row and any open guide or list) fades after 5 s with no key, mouse move or touch while a
 // picture plays (Owen, 11 Dec 2026). While nothing plays (start-up, stopped) it stays up.
 const IDLE_MS = 5000;
-const showing = () => !!cur && !paused && !needClick && (!emb.hidden || (!v.paused && v.readyState >= 3));
+const showing = () => CL.on ? !CL.done && !CL.err && !needClick && !v.paused && v.readyState >= 3 : !!cur && !paused && !needClick && (!emb.hidden || (!v.paused && v.readyState >= 3));
 const faded = () => HUD.classList.contains('idle');
 setInterval(() => {
   const quiet = Date.now() - idle > IDLE_MS && showing();
@@ -1521,6 +1559,7 @@ HIT.addEventListener('mousemove', e => {
 });
 HIT.addEventListener('mouseleave', () => { mx = -1; cross() });
 function tapAt(x, y) {
+  if (CL.on) { wake(); const id = hitAt(x, y); if (id && acts[id]) return acts[id](); return CL.done ? clipAgain() : CL.err ? 0 : playPause() }
   if (locked) { const id = hitAt(x, y); return id && acts[id] ? acts[id]() : codeIn.focus() }  // the code box: any tap brings up the keyboard
   // faded: in a menu the first tap only brings the HUD back (nothing is chosen blind); on the picture it opens the guide
   if (faded() && mode !== 'live') { wake(); return draw() }
@@ -1641,6 +1680,12 @@ addEventListener('keydown', e => {
   const k = e.key, l = k.length === 1 ? k.toLowerCase() : k;
   // faded with a menu open: the first key only brings the HUD back. In live mode keys act at once (channel, scrub, pause).
   if (faded() && mode !== 'live' && !['Shift', 'Control', 'Alt', 'Meta'].includes(k)) { e.preventDefault(); wake(); return draw() }
+  if (l === 'k') return mkPress();
+  if (MK.a != null) {  // a clip is being marked: Esc cancels; with both ends set, [ ] move the end 1 s and Enter (on the picture) copies the link
+    if (k === 'Escape') { e.preventDefault(); return mkCancel() }
+    if (MK.b != null && (l === '[' || l === ']')) return mkNudge(l === ']' ? 1 : -1);
+    if (MK.b != null && k === 'Enter' && mode === 'live') { e.preventDefault(); return mkLink() }  // in a menu Enter still plays the chosen cell
+  }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'PageUp', 'PageDown', 'Home'].includes(k)) { e.preventDefault(); return key(k) }
   if (k === 'Escape' || k === 'Backspace') { e.preventDefault(); wake(); if (zone === 'top') { zone = 'grid'; hov = null; if (mode === 'guide') return back(); return draw() }  // guide: Esc on the menu row closes it
     if (mode === 'guide') { zone = 'top'; catPage = pageOf(cat); topI = Math.max(0, pageList().indexOf(cat)); hov = 'cat:' + cat; return draw() }  // first Esc: up to the menu row
@@ -1658,13 +1703,131 @@ addEventListener('keydown', e => {
   if (l === 'c') return ccToggle();
   if (l === 'v') { wake(); return scheme(SC.i + 1, true) }
   if (l === 'n') return skip();
+  if (l === 'l') return vote(1);
+  if (l === 'd') return vote(-1);
   if (l === 'r') { const p = all.filter(c => c.cat !== adsCat); return p.length && play(p[Math.floor(Math.random() * p.length)]) }
   if (l === 'e') return openTree();
 });
+// ---- clip links (Owen, 12 Dec 2026: "share it as an NTV link", "ntv link should take you right to the clip") ----
+// The link, the same one the home player makes: <CLIP_BASE>?clip=<archive.org ident>&f=<file name>&s=<start s>&e=<end s>.
+// Opening one plays that stretch of that archive.org file and nothing else: no guide, no menu, no channel list loaded.
+// Only archive.org is ever asked (the ident and file name are checked first); a link that fails a check opens the page as usual.
+const CLIP_FREE = true;   // a clip link plays without the NEWO code (a guess for Owen: so a link he sends just plays). false: the code first.
+                          // Either way everything past the clip (the guide, the menu, carrying on into NTV) asks for the code.
+const CLIP_BASE = 'https://studionewo.com/ntv/';
+const CLIP_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, CLIP_NUM = /^\d{1,7}(\.\d{1,3})?$/;
+const clipFileOk = f => typeof f === 'string' && f.length > 0 && f.length <= 300 && !/[\/\\\u0000-\u001f]|^\.|:\/\//.test(f) && /\.[A-Za-z0-9]{2,5}$/.test(f);
+const CL = { on: false, wait: null, c: null, done: false, err: '', title: '', tick: 0 };
+function clipFromLink() {
+  let q; try { q = new URLSearchParams(location.search) } catch { return null }
+  const id = q.get('clip'), f = q.get('f'), a = q.get('s'), b = q.get('e');
+  if (!id || !CLIP_ID.test(id) || !clipFileOk(f) || !CLIP_NUM.test(a || '') || !CLIP_NUM.test(b || '') || !(+b > +a)) return null;
+  return { ident: id, file: f, s: +a, e: +b };
+}
+function clipOpen(c) {
+  CL.wait = null; CL.on = true; CL.c = c; CL.done = false; CL.err = ''; CL.title = pretty(c.file); codeIn.hidden = true; paused = false;
+  fetch('https://archive.org/metadata/' + enc(c.ident) + '/metadata').then(r => r.json()).then(j => { const t = j?.result?.title; if (t && CL.on) { CL.title = String(Array.isArray(t) ? t[0] : t).slice(0, 200); draw() } }).catch(() => {});
+  v.removeAttribute('crossorigin'); v.src = dl(c.ident, c.file) + '#t=' + c.s + ',' + c.e;  // the browser stops at the end by itself on the first play; the tick below is the backup
+  v.addEventListener('loadedmetadata', () => {
+    if (!CL.on) return;
+    if (c.s >= v.duration - .5) { CL.err = 'This clip is not available'; v.pause(); return draw() }  // the start is past the end of the file
+    if (Math.abs(v.currentTime - c.s) > 1) v.currentTime = c.s;
+  }, { once: true });
+  v.onerror = () => { if (CL.on) { CL.err = 'This clip is not available'; draw() } };
+  v.onended = () => { if (CL.on && !CL.err) { CL.done = true; draw() } };
+  clearInterval(CL.tick);
+  // The clip's range holds whatever plays it (the page, a media key, the phone's own fullscreen player): past the end it
+  // stops, before the start it goes back to the start
+  CL.tick = setInterval(() => {
+    if (!CL.on || CL.err || v.seeking || v.readyState < 1) return;
+    if (v.currentTime < c.s - 1) return void (v.currentTime = c.s);
+    // (the browser's own stop at the address's end comes up to a third of a second early)
+    if (v.currentTime >= c.e || (v.paused && !needClick && v.currentTime >= c.e - .35)) { if (!v.paused) v.pause(); if (!CL.done) { CL.done = true; draw() } }
+  }, 60);
+  draw(); tryPlay();
+}
+v.addEventListener('play', () => { if (CL.on && CL.done && !CL.err && v.currentTime >= CL.c.e - .2) clipAgain() });  // played again from outside the page: from the clip's start
+function clipAgain() { if (!CL.on || CL.err) return; CL.done = false; needClick = false; paused = false; v.currentTime = CL.c.s; v.play().catch(() => {}); draw() }
+function clipExit() {  // carry on into NTV: the address loses the clip; the code is asked unless this device has it
+  clearInterval(CL.tick); CL.on = false; CL.wait = null; v.onerror = v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); needClick = paused = false;
+  try { history.replaceState(null, '', location.pathname) } catch {}
+  if (store.get('key', '') === LOCK_HASH) return unlock();
+  codeIn.hidden = false; draw(); if (!coarse) codeIn.focus();
+}
+function clipDraw() {  // the clip alone: PLAY when the browser blocks the start, AGAIN and NTV at the end, the title and length in the bottom row
+  const c = CL.c, len = c.e - c.s, at = Math.max(0, Math.min(len, (v.currentTime || c.s) - c.s)), by = H - CH - MG;
+  const cells = CL.err ? [['NTV', 'cntv', clipExit]] : needClick ? [['PLAY', 'cplay', playPause]] : CL.done ? [['AGAIN', 'cagain', clipAgain], ['NTV', 'cntv', clipExit]] : [];
+  const bw = Math.max(tw('AGAIN') + 4 * ph, coarse ? 96 : 0), x0 = (W - cells.length * bw) / 2, y = Math.round(H / 2 - CH / 2);
+  let s = '';
+  cells.forEach(([t, id, act], i) => { s += cell({ x: x0 + i * bw, y, w: bw, t, id, act }) });
+  if (CL.err) s += plain(W / 2, y - CH - RH * .5, up(CL.err), 'lv', 'middle');
+  if (!cells.length) { const w = Math.max(tw('NTV') + 2 * ph, coarse ? 52 : 0); s += cell({ x: W - MG - w, y: MG, w, t: 'NTV', id: 'cntv', act: clipExit }) }
+  const lv = needClick ? (coarse ? 'TAP' : 'CLICK') : paused && !CL.done ? 'STOPPED' : 'CLIP', tm = mmss(at) + ' / ' + mmss(len), tx = W - MG - tw(tm), ty = NARROW ? by - CH - Math.round(RH * .5) : by;
+  let title = CL.title; const room = (NARROW ? W - MG : tx - 2 * ph) - (MG + tw(lv) + 2 * ph);
+  while (title.length > 3 && tw(title) > room) title = title.slice(0, -2).trim() + '.';
+  const yl = ty - Math.round(RH * .5), xm = MG + (W - 2 * MG) * (len > 0 ? at / len : 0);
+  s += plain(MG, by, lv, 'lv') + plain(MG + tw(lv) + 2 * ph, by, title) + plain(tx, ty, tm)
+    + `<path d="M${fx(MG)} ${fx(yl)}H${fx(W - MG)}"/><path class="red" d="M${fx(xm)} ${fx(yl - RH * .35)}V${fx(yl + RH * .35)}"/>`;
+  HUD.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  HUD.innerHTML = defs() + `<g filter="url(#${SC.f})" style="stroke-width:${fx(fw)}px;opacity:var(--hop)"><style>#hud .t{stroke-width:${fx(sw)}px}#hud .t.k{stroke-width:${fx(sw * 1.45)}px}</style>${s}</g>`;
+}
+addEventListener('keydown', e => {  // the clip's own keys (the page's keys are off while it is locked)
+  if (!CL.on || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key, l = k.length === 1 ? k.toLowerCase() : k; wake();
+  if (k === ' ' || k === 'Enter') { e.preventDefault(); return CL.err ? 0 : CL.done ? clipAgain() : playPause() }
+  if (l === 'r') return clipAgain();
+  if (k === 'Escape' || l === 'n' || l === 'g') { e.preventDefault(); return clipExit() }
+  if (l === 'f') return fullscreen();
+  if (l === 'm') { v.muted = !v.muted; return draw() }
+});
+// Making one (key K, the CLIP cell on a phone): the first press marks the start, the second the end; then [ ] (or -1 +1)
+// move the end a second, Enter, K or LINK copies the link, Esc or X cancels. archive.org reels only: not live TV, not
+// YouTube or the NFB (their own players), not NASA or Commons files (a clip link names an archive.org file). No download here.
+const MK = { a: null, b: null, key: '' };
+const mkKey = () => curItem ? curItem.ident + '|' + curItem.file : '';
+function mkCan() { return !!(cur && cur.kind !== 'live' && cur.kind !== 'embed' && emb.hidden && curItem && CLIP_ID.test(curItem.ident || '') && clipFileOk(curItem.file) && isFinite(v.duration)) }
+function mkFile() {  // the file that is really playing: the listed one, its lighter copy, or the copy a stall or an error moved it to
+  const it = curItem, base = 'https://archive.org/download/' + enc(it.ident) + '/', src = srcOf(it) || '';
+  if (src.startsWith(base)) { try { const f = decodeURIComponent(src.slice(base.length).split(/[?#]/)[0]); if (clipFileOk(f)) return f } catch {} }
+  return clipFileOk(it.copy) ? it.copy : it.file;
+}
+function mkCancel(quiet) { MK.a = MK.b = null; MK.key = ''; if (!quiet) say('Clip cancelled', 1500) }
+function mkPress() {
+  wake();
+  if (MK.a != null && MK.key !== mkKey()) { mkCancel(true); say('Clip cancelled: the reel changed', 2500) }
+  if (!mkCan()) return say(cur && (cur.kind === 'live' || cur.kind === 'embed') ? 'No clips on live TV or YouTube' : 'This reel cannot be clipped', 3000);
+  const t = v.currentTime || 0;
+  if (MK.a == null) { MK.a = t; MK.b = null; MK.key = mkKey(); return draw() }
+  if (MK.b == null) { if (t < MK.a + 1) return say('The end is before the start: play on, then K', 3000); MK.b = t; return draw() }
+  mkLink();
+}
+function mkNudge(d) { if (MK.b == null) return; MK.b = Math.max(MK.a + 1, Math.min(v.duration || 1e9, MK.b + d)); v.currentTime = Math.max(0, MK.b - 2); draw() }  // he sees the last 2 s before the new end
+async function mkLink() {
+  if (MK.a == null || MK.b == null || MK.key !== mkKey()) return;
+  const n = x => String(Math.round(x * 10) / 10), [ident, file] = [curItem.ident, mkFile()];
+  const link = CLIP_BASE + '?clip=' + enc(ident) + '&f=' + enc(file) + '&s=' + n(MK.a) + '&e=' + n(MK.b);
+  let ok = false;
+  try { await navigator.clipboard.writeText(link); ok = true } catch {
+    try { const ta = document.createElement('textarea'); ta.value = link; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove() } catch {}
+  }
+  MK.last = link; mkCancel(true); say(ok ? 'Link copied' : 'Could not copy the link', 4000);
+  if (!ok) try { prompt('Copy this NTV clip link', link) } catch {}  // the browser refused the clipboard: the link in a box to copy by hand
+}
+function mkRow() {  // the clip being marked, above the bottom row: its length and the cells that finish it
+  if (MK.a == null) return '';
+  if (MK.key !== mkKey() || !curItem) { mkCancel(true); msg = up('Clip cancelled: the reel changed'); msgT = Date.now() + 2500; return '' }
+  const y = BTOP - CH - Math.round(RH * .5), end = MK.b ?? Math.max(MK.a, v.currentTime || 0);
+  const t = 'CLIP ' + mmss(MK.a) + ' TO ' + (MK.b == null ? '...' : mmss(MK.b)) + '  ' + mmss(end - MK.a);
+  let s = plain(MG, y, NARROW ? 'CLIP ' + mmss(end - MK.a) : t, 'lv'), x = MG + tw(NARROW ? 'CLIP 00:00' : t) + 2 * ph;
+  const list = MK.b == null ? [['END', 'mkend', mkPress], ['X', 'mkx', () => mkCancel()]] : [['LINK', 'mklink', mkLink], ['-1', 'mkm', () => mkNudge(-1)], ['+1', 'mkp', () => mkNudge(1)], ['X', 'mkx', () => mkCancel()]];
+  for (const [tt, id, act] of list) { const w = Math.max(tw(tt) + 2 * ph, coarse ? 44 : 0); s += cell({ x, y, w, t: tt, id, act }); x += w }
+  BTOP = y;
+  return s;
+}
 // ---- the loading mark (Owen, 11 Dec 2026): the site's tumbling 3D logo (js/loader3d-core.js and -mesh.js, fetched the first
 // time it is needed) while a channel tunes or a reel waits for data; drawn in the scheme's colour with the HUD's glow (no raster lines: Owen, 11 Dec 2026) ----
 const LD = { cv: $('#ld'), on: false, since: 0, seg: 0, t0: 0 };
-const ldNeed = () => !locked && !paused && !needClick && emb.hidden && (cur ? !v.error && (v.readyState < 3 || v.seeking) : !all.length);
+const ldNeed = () => CL.on ? !CL.done && !CL.err && !paused && !needClick && (v.readyState < 3 || v.seeking) : !locked && !paused && !needClick && emb.hidden && (cur ? !v.error && (v.readyState < 3 || v.seeking) : !all.length);
 function ldInit() {
   if (LD.init) return; LD.init = true; let n = 0;
   for (const f of ['loader3d-core.js', 'loader3d-mesh.js']) { const sc = document.createElement('script'); sc.src = '../js/' + f; sc.onload = () => { if (++n < 2) return;
@@ -1698,7 +1861,11 @@ addEventListener('resize', () => { metrics(); draw(); cross() });
 if (new URLSearchParams(location.search).has('mute')) { v.muted = true; v.addEventListener('volumechange', () => { v.muted = true }) }  // ?mute: test windows stay silent
 metrics(); scheme(Math.max(0, SCHEMES.findIndex(x => x[0] === store.get('scheme', 'white'))));
 // the lock: straight in when this device was given the code before; else the code box (focused on a computer)
-if (store.get('key', '') === LOCK_HASH) unlock(); else { codeIn.hidden = false; draw(); if (!coarse) codeIn.focus() }
+// a clip link goes right to its clip (CLIP_FREE: without the code; else after it)
+const clipLink = clipFromLink(), hasKey = store.get('key', '') === LOCK_HASH;
+if (clipLink && (CLIP_FREE || hasKey)) clipOpen(clipLink);
+else if (hasKey) unlock();
+else { CL.wait = clipLink; codeIn.hidden = false; draw(); if (!coarse) codeIn.focus() }
 </script>
 </body>
 </html>
