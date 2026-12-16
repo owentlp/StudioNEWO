@@ -1,0 +1,900 @@
+WEBVTT
+
+00:00:42.160 --> 00:00:45.280
+We're at the beginning
+of a new wave of research.
+
+00:00:47.200 --> 00:00:49.580
+Our creative powers
+are being stretched.
+
+00:00:53.180 --> 00:00:55.720
+We're learning surprising
+things about how we
+
+00:00:55.800 --> 00:00:57.700
+sense the world around us,
+
+00:01:00.900 --> 00:01:04.240
+exploring the mysteries
+of the spoken word.
+
+00:01:06.170 --> 00:01:07.410
+Nice.
+
+00:01:09.080 --> 00:01:10.100
+Nice.
+
+00:01:12.200 --> 00:01:13.320
+Noise.
+
+00:01:13.840 --> 00:01:15.080
+Noise.
+
+00:01:15.220 --> 00:01:16.460
+Noise.
+
+00:01:16.600 --> 00:01:18.760
+Noise. Noise.
+
+00:01:18.880 --> 00:01:19.990
+Noise. Noise. Noise.
+
+00:01:20.840 --> 00:01:23.640
+It appears to us that the
+resistors should track very well
+
+00:01:23.720 --> 00:01:24.500
+with one another.
+
+00:01:24.580 --> 00:01:27.120
+So I think in the first
+go around here,
+
+00:01:27.200 --> 00:01:29.530
+we should make all
+the resistors variable.
+
+00:01:29.920 --> 00:01:33.140
+These men are design engineers
+at Bell Telephone Laboratories,
+
+00:01:33.220 --> 00:01:36.160
+the research and development
+part of the Bell system.
+
+00:01:36.890 --> 00:01:39.010
+They're about
+to engage a new breed
+
+00:01:39.090 --> 00:01:42.330
+of computer called
+Graphic-1 in a dialogue
+
+00:01:42.410 --> 00:01:45.550
+that will test the ingenuity
+of both men and machine.
+
+00:01:45.830 --> 00:01:48.530
+It's a new way of working
+out abstract problems
+
+00:01:48.610 --> 00:01:51.350
+in the age-old medium
+of drawings and designs.
+
+00:01:51.700 --> 00:01:55.440
+Which explains why the technique
+is called computer graphics.
+
+00:01:55.700 --> 00:01:58.540
+Our researchers have an idea
+for a telephone
+
+00:01:58.620 --> 00:02:00.280
+filter circuit they
+want to try out,
+
+00:02:00.360 --> 00:02:02.820
+but they need a ready
+answer for the problem.
+
+00:02:02.900 --> 00:02:05.920
+If they do this,
+what will happen?
+
+00:02:06.000 --> 00:02:08.860
+They could spend many hours
+in the workshop building
+
+00:02:08.940 --> 00:02:10.600
+and testing the real thing.
+
+00:02:10.880 --> 00:02:13.820
+Instead, they'll draw
+their circuit directly
+
+00:02:13.900 --> 00:02:16.240
+on Graphic-1's cathode ray tube.
+
+00:02:16.340 --> 00:02:18.580
+The operator talks
+to the computer
+
+00:02:18.660 --> 00:02:20.320
+with an electronic light pen,
+
+00:02:20.400 --> 00:02:22.380
+Which does a precise
+and easy job
+
+00:02:22.460 --> 00:02:25.070
+of assembling the symbolic
+parts of the design.
+
+00:02:25.070 --> 00:02:26.810
+Diodes, resistors,
+
+00:02:26.890 --> 00:02:28.990
+transformers and all
+are automatically
+
+00:02:29.070 --> 00:02:30.590
+positioned by the pen,
+
+00:02:30.670 --> 00:02:32.730
+connecting them
+as it goes along.
+
+00:02:33.670 --> 00:02:36.230
+I think the drawing will be much
+more readable if we place
+
+00:02:36.310 --> 00:02:38.830
+that three terminal device down
+in the lower right-hand corner.
+
+00:02:38.910 --> 00:02:40.510
+You want to move this down?
+
+00:02:40.590 --> 00:02:44.650
+Yes. Yes. If they change their
+plan, that's no problem either.
+
+00:02:47.090 --> 00:02:49.890
+There's no need
+to memorize complex rules,
+
+00:02:49.970 --> 00:02:53.210
+for the computer signals
+the action when it's ready.
+
+00:02:54.090 --> 00:02:56.070
+If the researchers
+have done a good job
+
+00:02:56.150 --> 00:02:57.830
+of programming what
+they want the design
+
+00:02:57.910 --> 00:03:01.130
+to do, the computer is quick
+to point out any breakdown
+
+00:03:01.210 --> 00:03:02.250
+in their logic.
+
+00:03:02.280 --> 00:03:04.040
+All done, sir? I think so.
+
+00:03:08.720 --> 00:03:13.360
+No, you left out the number
+in this specification
+
+00:03:13.440 --> 00:03:14.500
+of the two-point.
+
+00:03:14.580 --> 00:03:16.480
+We left out the input of pins.
+
+00:03:16.680 --> 00:03:18.640
+Let's make that one megohm.
+
+00:03:19.490 --> 00:03:21.150
+Okay, let's try again.
+
+00:03:22.280 --> 00:03:24.500
+The design is complete.
+
+00:03:24.820 --> 00:03:26.360
+But will it work?
+
+00:03:27.040 --> 00:03:28.160
+At this stage,
+
+00:03:28.240 --> 00:03:31.320
+a remotely located master
+computer takes over the job
+
+00:03:31.400 --> 00:03:34.460
+of calculating the performance
+curves of the circuit.
+
+00:03:46.210 --> 00:03:47.690
+I think it looks good.
+
+00:03:48.310 --> 00:03:50.210
+We certainly don't
+have to worry about
+
+00:03:50.290 --> 00:03:52.790
+the amplifier we're using
+based on this.
+
+00:03:53.880 --> 00:03:56.680
+On some of these letter things
+here, we're not doing it right.
+
+00:03:56.760 --> 00:03:57.640
+It's too gray.
+
+00:03:57.720 --> 00:04:00.680
+How much trouble is it to get
+that change to some other color?
+
+00:04:00.760 --> 00:04:02.860
+Just find the right
+place in the program,
+
+00:04:02.940 --> 00:04:06.100
+make the appropriate change, and
+we'll run the whole thing again.
+
+00:04:06.180 --> 00:04:10.140
+Let's make bug A go,
+what would you say,
+
+00:04:10.300 --> 00:04:13.260
+down one square
+and right one square.
+
+00:04:13.340 --> 00:04:15.200
+So you see what we'll
+get is the program
+
+00:04:15.280 --> 00:04:17.680
+going through these lines.
+A consulting graphic artist
+
+00:04:17.760 --> 00:04:20.480
+and a Bell Laboratories
+scientist are collaborating
+
+00:04:20.560 --> 00:04:23.540
+on an idea for an experimental
+computer-made movie.
+
+00:04:23.620 --> 00:04:24.900
+...that come out
+of it, you know,
+
+00:04:24.980 --> 00:04:28.000
+and this idea of you being
+able to program something
+
+00:04:28.080 --> 00:04:30.460
+so we know what it's supposed to
+do, and what I get a great deal
+
+00:04:30.540 --> 00:04:33.040
+of response out of is you don't
+know what it's exactly going
+
+00:04:33.120 --> 00:04:34.230
+to do in terms of...
+
+00:04:34.440 --> 00:04:37.580
+It's interesting to me that you
+say the unexpected things
+
+00:04:37.660 --> 00:04:39.380
+that happen. Yeah.
+Because in a sense,
+
+00:04:39.460 --> 00:04:43.400
+the computer has done exactly
+what you told it to do, right?
+
+00:04:43.480 --> 00:04:46.200
+Their shooting script
+is an intricate set
+
+00:04:46.280 --> 00:04:47.740
+of instructions written in one
+
+00:04:47.820 --> 00:04:50.210
+of several programming
+languages available.
+
+00:04:50.780 --> 00:04:55.320
+This one is Beflicks,
+short for Bell Labs Flicks.
+
+00:04:55.790 --> 00:04:57.830
+This is an excerpt
+from a Beflicks
+
+00:04:57.910 --> 00:04:59.710
+computer movie showing
+how the script,
+
+00:04:59.790 --> 00:05:02.810
+now a deck of punch cards
+with all the cues typed
+
+00:05:02.890 --> 00:05:05.290
+in, is fed into the computer,
+
+00:05:05.370 --> 00:05:08.090
+winding up as a reel
+of recorded tape.
+
+00:05:10.260 --> 00:05:11.540
+Hi, Bernie. Yes, sir.
+
+00:05:11.620 --> 00:05:14.620
+Hi, I've got another Beflicks
+movie here on two reels.
+
+00:05:14.700 --> 00:05:15.660
+Can you possibly do it now?
+
+00:05:15.740 --> 00:05:17.980
+Sure, I can. Great,
+that's the second half,
+
+00:05:18.060 --> 00:05:20.160
+and this is the first one.
+
+00:05:20.600 --> 00:05:21.880
+We'll run it right now.
+
+00:05:21.970 --> 00:05:23.230
+How do you want these run, Ken?
+
+00:05:23.310 --> 00:05:27.370
+Please run it just halfway
+between F5.6 and F8.
+
+00:05:27.450 --> 00:05:29.530
+Leave it perfectly in focus.
+
+00:05:38.490 --> 00:05:40.390
+Under computer control now,
+
+00:05:40.470 --> 00:05:42.030
+the taped information
+is converted
+
+00:05:42.110 --> 00:05:45.610
+into rapidly moving pictures
+made up of a fine mosaic
+
+00:05:45.690 --> 00:05:48.210
+of points of varying
+light intensity.
+
+00:05:48.720 --> 00:05:50.600
+A synchronized movie camera
+
+00:05:50.680 --> 00:05:53.260
+automatically photographs
+the fast-moving images
+
+00:05:53.340 --> 00:05:57.200
+as they are plotted and drawn on
+the face of a cathode ray tube.
+
+00:06:36.020 --> 00:06:37.920
+I want to reach out
+to this technology.
+
+00:06:38.000 --> 00:06:41.000
+I want to incorporate
+this technology into my art
+
+00:06:41.080 --> 00:06:42.980
+and have the two mixed together.
+
+00:06:43.060 --> 00:06:45.740
+For instance, what spellbinds me
+as an idea is that I'll be able
+
+00:06:45.820 --> 00:06:49.460
+to sit someplace in a railroad
+station and write a movie,
+
+00:06:49.540 --> 00:06:51.620
+or maybe even pick up
+a telephone eventually
+
+00:06:51.700 --> 00:06:52.840
+and write a movie.
+
+00:06:58.630 --> 00:07:01.170
+Besides creating
+unique visual effects,
+
+00:07:01.250 --> 00:07:03.950
+computer movies can be used
+to show phenomena
+
+00:07:04.030 --> 00:07:05.890
+we can't directly see.
+
+00:07:06.050 --> 00:07:09.710
+This film describes the motion
+of a communication satellite.
+
+00:07:10.090 --> 00:07:11.450
+By studying it,
+
+00:07:11.530 --> 00:07:13.730
+scientists can obtain
+new insight
+
+00:07:13.810 --> 00:07:16.110
+into the satellite
+stabilizing system.
+
+00:07:16.190 --> 00:07:20.310
+Only a man orbiting alongside
+could observe it the same way.
+
+00:07:30.360 --> 00:07:33.180
+Experimenters in visual
+perception are using computers
+
+00:07:33.260 --> 00:07:37.360
+to create weird, random patterns
+that never occur in real life,
+
+00:07:37.440 --> 00:07:40.680
+to find out what
+and how people see.
+
+00:07:40.640 --> 00:07:42.780
+When these patterns
+are shown to them.
+
+00:07:43.560 --> 00:07:46.780
+These patterns are curiously
+reminiscent of the pointillism
+
+00:07:46.860 --> 00:07:48.720
+of the 19th century
+artist Seurat,
+
+00:07:48.800 --> 00:07:50.940
+whose beautifully
+integrated paintings
+
+00:07:51.020 --> 00:07:54.340
+are formed by countless
+computer-like dots and dashes.
+
+00:07:54.520 --> 00:07:58.200
+The art of Seurat is an
+incredibly methodical technique
+
+00:07:58.280 --> 00:08:01.600
+that produced only a dozen
+or so paintings in his lifetime.
+
+00:08:01.920 --> 00:08:02.760
+Today,
+
+00:08:02.840 --> 00:08:06.120
+researchers are generating
+that many in a single day.
+
+00:08:14.440 --> 00:08:17.920
+The shape and texture
+of perceived objects are studies
+
+00:08:18.000 --> 00:08:20.720
+that look deep into the future
+of communications.
+
+00:08:21.050 --> 00:08:24.230
+When we learn to separate
+the relevant from irrelevant
+
+00:08:24.310 --> 00:08:25.710
+in visual information,
+
+00:08:25.790 --> 00:08:27.870
+we'll be on the way
+to sending three
+
+00:08:27.950 --> 00:08:29.670
+dimensional color
+picture messages
+
+00:08:29.750 --> 00:08:31.990
+over ordinary telephone lines.
+
+00:08:53.860 --> 00:08:56.720
+And then we found that when
+you get back far enough,
+
+00:08:56.800 --> 00:08:58.860
+not only do the small
+pictures disappear
+
+00:08:58.940 --> 00:09:01.200
+because you're not close enough
+to see them individually,
+
+00:09:01.280 --> 00:09:03.180
+and the big picture
+comes across,
+
+00:09:03.260 --> 00:09:05.160
+but if you get
+even further back,
+
+00:09:05.240 --> 00:09:08.600
+then the picture takes
+on a continuous tone quality,
+
+00:09:08.680 --> 00:09:11.620
+as though it were a photograph,
+rather than being a very crude,
+
+00:09:11.700 --> 00:09:14.200
+computer-generated,
+spatially quantized thing.
+
+00:09:14.280 --> 00:09:16.820
+One of the interesting
+things to me was that you
+
+00:09:16.900 --> 00:09:19.280
+can draw quite
+a distinguishable picture
+
+00:09:19.360 --> 00:09:23.400
+on just an 11 by 11 array
+of black spots and white spots.
+
+00:09:31.600 --> 00:09:35.370
+The entire musical
+score accompanying
+
+00:09:35.450 --> 00:09:37.910
+this film was composed
+on a computer
+
+00:09:37.990 --> 00:09:41.790
+that can produce nearly
+endless variations of sounds.
+
+00:09:41.870 --> 00:09:44.430
+We're interested
+in finding better ways
+
+00:09:44.510 --> 00:09:47.950
+of describing complicated
+sounds like speech.
+
+00:09:48.030 --> 00:09:51.770
+However, speech is still
+very complicated.
+
+00:09:51.850 --> 00:09:57.750
+Music is simpler and some of the
+methods which we're using here
+
+00:09:57.830 --> 00:10:00.730
+to describe music in terms
+of a graphical function
+
+00:10:00.810 --> 00:10:03.010
+It can also be used for speech,
+
+00:10:03.090 --> 00:10:04.730
+and we can find out a great deal
+
+00:10:04.810 --> 00:10:06.990
+by studying
+these simpler sounds.
+
+00:10:17.380 --> 00:10:19.320
+Programming the score
+is like composing
+
+00:10:19.400 --> 00:10:21.460
+for conventional
+musical instruments.
+
+00:10:21.360 --> 00:10:23.860
+Except that notes
+are replaced by numbers.
+
+00:10:23.940 --> 00:10:26.960
+The computer converts
+these numbers into impulses
+
+00:10:27.040 --> 00:10:30.620
+that cause sound waves to come
+directly from a loudspeaker.
+
+00:10:42.050 --> 00:10:45.170
+What actually happens
+when we hear sounds?
+
+00:10:45.720 --> 00:10:48.100
+We know that the membrane
+of the inner ear
+
+00:10:48.180 --> 00:10:50.700
+changes sound waves
+into audible sensations.
+
+00:10:50.780 --> 00:10:53.360
+But until recently...
+
+00:10:53.340 --> 00:10:56.240
+No one had seen the whole
+inner ear in action.
+
+00:10:57.150 --> 00:10:59.530
+When sound waves
+strike the membrane,
+
+00:10:59.610 --> 00:11:00.770
+it makes thousands
+
+00:11:00.850 --> 00:11:03.170
+of microscopic
+movements per second.
+
+00:11:03.600 --> 00:11:06.320
+Only by computer
+could they be calculated
+
+00:11:06.400 --> 00:11:10.000
+and for the first time
+pictorially described.
+
+00:11:10.630 --> 00:11:14.330
+It takes several minutes of this
+motion to draw the simple sound
+
+00:11:14.410 --> 00:11:16.110
+of yes.
+
+00:11:17.840 --> 00:11:19.720
+Since the model of the inner ear
+
+00:11:19.800 --> 00:11:21.500
+is being expressed
+mathematically,
+
+00:11:21.580 --> 00:11:23.760
+it can be pictured
+in different ways.
+
+00:11:23.840 --> 00:11:28.420
+In this 3D version, the membrane
+is given a spiral shape,
+
+00:11:28.500 --> 00:11:32.620
+recoiling as it receives shocks
+from simulated sound waves.
+
+00:11:36.540 --> 00:11:39.540
+Now, aside from some
+of the standard problems
+
+00:11:39.620 --> 00:11:41.100
+of showing
+three-dimensional movies,
+
+00:11:41.180 --> 00:11:42.960
+when we showed
+these movies up in Boston,
+
+00:11:43.040 --> 00:11:45.520
+I think some of the people up
+there were quite interested
+
+00:11:45.600 --> 00:11:46.880
+and excited in what they saw.
+
+00:11:46.960 --> 00:11:50.000
+Yes, I suppose
+that as an educational tool,
+
+00:11:50.080 --> 00:11:52.300
+it's very good.
+It allows people to see things
+
+00:11:52.380 --> 00:11:54.520
+which only mathematicians
+could see before.
+
+00:11:54.600 --> 00:11:57.120
+And, in fact, the people
+who seemed most interested
+
+00:11:57.200 --> 00:12:00.960
+were the medical doctors
+and people like audiologists.
+
+00:12:03.040 --> 00:12:06.260
+Human speech,
+seemingly so simple,
+
+00:12:06.340 --> 00:12:10.440
+is a very complicated process
+no one fully understands.
+
+00:12:10.520 --> 00:12:15.000
+To be or not to be,
+that is the question.
+
+00:12:15.320 --> 00:12:20.300
+Whether it is noble in the wild
+to suffer the slings and arrows
+
+00:12:20.380 --> 00:12:22.280
+of outrageous fortune,
+
+00:12:22.620 --> 00:12:26.060
+or to take arms against
+a sea of troubles.
+
+00:12:31.730 --> 00:12:34.930
+Those words were spoken
+by a digital computer,
+
+00:12:35.010 --> 00:12:37.790
+programmed to simulate
+a speaking machine.
+
+00:12:38.110 --> 00:12:41.670
+Much of what we know about
+voice and speech is stored
+
+00:12:41.750 --> 00:12:43.130
+in the computer's memory.
+
+00:12:43.210 --> 00:12:46.290
+From there, we can experiment
+with more advanced ideas
+
+00:12:46.370 --> 00:12:48.870
+in areas that are still unknown.
+
+00:12:49.870 --> 00:12:51.030
+Take stress.
+
+00:12:51.370 --> 00:12:55.330
+How do we always seem to know
+just which parts of spoken words
+
+00:12:55.410 --> 00:12:56.410
+to emphasize?
+
+00:12:56.710 --> 00:12:57.710
+Ruth,
+
+00:12:58.210 --> 00:13:00.210
+let's try to synthesize
+that sentence.
+
+00:13:00.290 --> 00:13:02.230
+Okay, do you want
+monotone pitch?
+
+00:13:02.310 --> 00:13:04.230
+Let's hear it
+on monotones first.
+
+00:13:04.820 --> 00:13:08.180
+Okay. Scientists can only begin
+to explain how we speak.
+
+00:13:08.460 --> 00:13:10.880
+We stress words
+without thinking,
+
+00:13:10.960 --> 00:13:14.220
+giving them fine shadings
+of pitch and intensity.
+
+00:13:15.450 --> 00:13:18.250
+I like my glossy black.
+
+00:13:18.350 --> 00:13:21.570
+Let's see if you can change
+that stress on my.
+
+00:13:21.650 --> 00:13:24.570
+How about on my and black?
+
+00:13:24.650 --> 00:13:25.770
+Would that be all right?
+
+00:13:25.850 --> 00:13:27.370
+Fine, let's try it.
+
+00:13:29.910 --> 00:13:32.870
+When phonetic symbols
+are fed to the synthesizer,
+
+00:13:32.950 --> 00:13:35.990
+it combines them into
+intelligible speech.
+
+00:13:37.100 --> 00:13:39.820
+I like my glossy black.
+
+00:13:40.270 --> 00:13:42.850
+I like my glossy black.
+
+00:13:42.930 --> 00:13:44.590
+Well, there's more
+infection on it,
+
+00:13:44.670 --> 00:13:46.710
+but let's see if we
+can improve this.
+
+00:13:46.790 --> 00:13:48.650
+Why don't we look
+at the pitch curve now?
+
+00:13:48.730 --> 00:13:49.720
+I don't know.
+
+00:13:49.800 --> 00:13:53.560
+I think I'll try
+to make the inflection
+
+00:13:53.640 --> 00:13:56.400
+on black a little bit stronger.
+
+00:13:57.920 --> 00:14:00.700
+I like, I like, I see black.
+
+00:14:01.440 --> 00:14:03.720
+Let's see if I can improve that.
+
+00:14:09.220 --> 00:14:13.480
+The art of computer graphics
+is only in its infancy,
+
+00:14:13.600 --> 00:14:16.340
+yet it is already
+stimulating creative thought
+
+00:14:16.420 --> 00:14:20.040
+in far-out areas where research
+is likely to get complex
+
+00:14:20.120 --> 00:14:21.280
+and unwieldy.
+
+00:14:21.670 --> 00:14:25.510
+It offers not only the means to
+quicken the pace of discovery,
+
+00:14:25.590 --> 00:14:27.150
+but an ideal way
+
+00:14:27.230 --> 00:14:29.750
+of communicating
+what we may discover.
