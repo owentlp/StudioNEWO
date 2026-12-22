@@ -752,7 +752,7 @@ async function openShow(c, at) {  // at: go on down to the episode that is playi
   L.busy = false; if (!ST.includes(L)) return;
   if (!items) { L.empty = 'LIST NOT AVAILABLE'; return draw() }
   if (curItem && cur === c && !items.some(x => x.ident === curItem.ident)) curItem.listed = items.find(x => bare(x.title) === bare(curItem.title))?.ident;
-  const rowOf = x => ({ t: x.title, note: (x.parts || 1) > 1 ? x.parts + ' EPISODES' : x.seen ? 'SEEN' : x.mins ? x.mins + ' MIN' : '', dim: !!x.seen && (x.parts || 1) <= 1, cur: isCur(c, x.ident), go: () => openItem(c, x), open: (x.parts || 1) > 1 ? () => openItem(c, x) : null });
+  const rowOf = x => ({ t: x.title, note: [(x.parts || 1) > 1 ? x.parts + ' EPISODES' : x.seen ? 'SEEN' : x.mins ? x.mins + ' MIN' : '', x.ns ? 'NO ENGLISH' : ''].filter(Boolean).join(', '), dim: !!x.seen && (x.parts || 1) <= 1, cur: isCur(c, x.ident), go: () => openItem(c, x), open: (x.parts || 1) > 1 ? () => openItem(c, x) : null });
   Object.assign(L, isSeries(c) ? bySeason(L.title, c, items, x => x.title, rowOf, x => isCur(c, x.ident)) : { kind: 'eps', rows: items.map(rowOf), i: items.findIndex(x => isCur(c, x.ident)) });
   L.i = Math.max(0, L.i); L.see = L.mid = true; draw();
   if (!at || !curItem) return;
@@ -1232,7 +1232,7 @@ const nowFresh = c => G.cache[c.name]?.day === dayStart(Date.now() / 1000) && !G
 const loadNow = list => Promise.all(list.map(c => schedule(c).catch(() => {})));  // what is on now, made here
 const isSeries = c => !!c.series;
 async function itemsOf(c) {  // a channel's items: a series in order, a mix best first
-  const a = (await listOf(c)).map(x => ({ ident: x.i, title: x.t, year: x.y, mins: x.m || learnt(x.i)[0], parts: partsOf(x), seen: seenCount(x.i), s: x.s, file: x.u ? String(x.u).split('/').pop() : '' }));
+  const a = (await listOf(c)).map(x => ({ ident: x.i, title: x.t, year: x.y, mins: x.m || learnt(x.i)[0], parts: partsOf(x), seen: seenCount(x.i), s: x.s, ns: x.ns, file: x.u ? String(x.u).split('/').pop() : '' }));
   return c.series || c.ord ? a : a.sort((p, q) => (q.s ?? -1e9) - (p.s ?? -1e9));
 }
 const filesOf = (c, ident) => episodeList(c, ident);
@@ -1475,7 +1475,7 @@ function codeOf(t) {  // "S2 E8" from a file name or title, "E8" with no season,
 function reelOf(c, x, m, f) {  // the reel for one file: the copy to play, its lighter copy, captions, details
   const name = f.name, q = m.qual[name] || [0, 0, 0], lite = m.light[name];
   const play = lite && (stallLevel(x.i, name) >= 2 || q[1] > SITE_HEAVY) ? lite : name;
-  const sub = subtitleFor(name, m.subs, m.files.length), asr = !!sub && ASR.test(sub);
+  const sub = subtitleFor(name, x.nf ? [] : m.subs, m.files.length), asr = !!sub && ASR.test(sub);
   const it = { ident: x.i, url: dl(x.i, play), file: name, title: x.t || String(m.md.title || x.i), year: x.y || String(m.md.year || m.md.date || '').slice(0, 4),
     mins: f.length ? Math.round(f.length / 60) : (m.files.length === 1 ? x.m : null) || null, parts: m.files.length, rate: (m.qual[play] || q)[1], score: Math.round(q[2] * 10) / 10,
     subs: sub && !asr ? sub : null, subs_asr: sub && asr ? sub : null, ch: c.name, page: 'https://archive.org/details/' + x.i };

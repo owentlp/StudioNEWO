@@ -1,6 +1,6 @@
 // NTV, kept on the device: the page, its lists, icons and the loading mark, so a second visit opens at once. Never the video,
 // never archive.org. export_site.py writes a new VERSION at every export: the next visit then fetches everything anew.
-const VERSION = '2026-12-22 020111', NAME = 'ntv ' + VERSION;
+const VERSION = '2026-12-22 162215', NAME = 'ntv ' + VERSION;
 const FIRST = ['./', 'data/index.json', 'ntv.webmanifest', 'icons/ntv-192.png'];  // the loading mark (../js/loader3d-*) is kept when the NFB cover first needs it
 const HERE = new URL('./', self.location).href;
 
