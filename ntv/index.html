@@ -2228,19 +2228,19 @@ function stillShow(item) {  // a sound-only reel (server.audio_item): its pictur
 const OUR = new WeakSet();  // the text tracks this page made
 const capBox = document.getElementById('capbox');
 function capShow() {
-  let text = '';
-  if (capOn()) for (const t of v.textTracks) if (OUR.has(t) && t.mode !== 'disabled') for (const c of t.activeCues || []) text += (text ? '\n' : '') + c.text.replace(/<[^>]+>/g, '');
-  if (capBox.textContent !== text) capBox.textContent = text;
-  capBox.hidden = !text || brb.shown || (!CL.on && (!!clipBar() || (mode === 'list' && !UP)));  // the clip cells or the list take that place; a break's screen covers the live channel's captions too
-  if (text) {
-    const r = v.getBoundingClientRect(), top = BTOP;  // the top of the controls
-    capBox.style.bottom = (innerHeight - Math.min(top + OY - RH * .5, r.bottom - RH * .5)) + 'px';
-    capBox.style.maxWidth = PIC.w * .9 + 'px';
-  }
+  const on = [];
+  if (capOn()) for (const t of v.textTracks) if (OUR.has(t) && t.mode !== 'disabled') for (const c of t.activeCues || []) if (c.text.replace(/<[^>]+>/g, '').trim()) on.push(c);
+  capBox.hidden = !on.length || brb.shown || (!CL.on && (!!clipBar() || (mode === 'list' && !UP)));  // the clip cells or the list take that place; a break's screen covers the live channel's captions too
+  if (on.length) capPaint(capBox, on);  // the decoder look (22 Dec 2026: since the one page of 15 Dec nothing called it, and captions were small black text at the left edge)
+  else if (CAPS.key) { CAPS.key = ''; CAPS.rows = []; capBox.textContent = '' }
 }
 setInterval(capShow, 250);
 function ourTrack(tr) { OUR.add(tr.track); tr.track.mode = capOn() ? 'hidden' : 'disabled'; tr.track.addEventListener('cuechange', capShow) }
 const capUrl = (ident, name) => /^\/lib\?/.test(name) ? name : SRV && /^https:/.test(name) ? '/sub?u=' + enc(name) : /^https:/.test(name) ? name : 'https://archive.org/cors/' + enc(ident) + '/' + String(name).split('/').map(enc).join('/');
+function capDecode(buf) {  // a subtitle file's letters: UTF-8 or UTF-16, else the old Windows set (12 foreign films had black diamonds for accents and apostrophes on the site)
+  const b = new Uint8Array(buf), k = b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8';
+  try { return new TextDecoder(k, { fatal: true }).decode(b) } catch { return new TextDecoder('windows-1252').decode(b) }
+}
 function toVtt(raw) {  // SubRip (or WebVTT) text as WebVTT
   const t = String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
   if (/^WEBVTT/.test(t)) return t;
@@ -2259,7 +2259,7 @@ async function capLoad(item, t) {
     try {
       const r = await fetch(u); if (c !== cap || t !== token) return;
       if (!r.ok) continue;
-      const txt = toVtt(await r.text()); if (c !== cap) return;
+      const txt = toVtt(capDecode(await r.arrayBuffer())); if (c !== cap) return;
       if (!/-->/.test(txt)) continue;
       const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.srclang = 'en'; tr.label = label;
       tr.src = URL.createObjectURL(new Blob([txt], { type: 'text/vtt' }));
