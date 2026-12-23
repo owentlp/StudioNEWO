@@ -54,7 +54,7 @@
   var UNCATEGORIZED = "Other";   // where a project with a missing/odd code goes
 
   // every project, most recent first. This sets the order WITHIN each category.
-  var PROJECT_ORDER = ["trak", "halo", "omni", "flow", "neb"];
+  var PROJECT_ORDER = ["tape", "trak", "halo", "omni", "flow", "loots", "neb"];
 
   /* Top-level pages under the projects, in menu order. on:false keeps a page
      out of the menu while it has no content yet (the page itself still exists
@@ -126,11 +126,11 @@
        on it, so the three files every page actually needs were the ones not
        being warmed. */
     var SHELL = [
-      "css/style.css?v=91",
-      "js/projects-data.js?v=39",
-      "js/image-sizes.js?v=10",
+      "css/style.css?v=93",
+      "js/projects-data.js?v=53",
+      "js/image-sizes.js?v=19",
       "js/main.js?v=9",
-      "js/menu.js?v=77",
+      "js/menu.js?v=93",
       "js/theme.js?v=1",
       "js/loader3d.js?v=20",
       "js/loader3d-core.js?v=2",
@@ -139,10 +139,10 @@
     ];
     /* only materials.html and project.html load this one, so it is warmed with
        the page that needs it rather than on every hover anywhere. */
-    var MATERIALS_DATA = "js/materials-data.js?v=13";
-    var PROJECT_JS = "js/project.js?v=33";   // the product page script (2026-11-03)
+    var MATERIALS_DATA = "js/materials-data.js?v=14";
+    var PROJECT_JS = "js/project.js?v=38";   // the product page script (2026-11-03)
     var MV_LIB  = "js/vendor/model-viewer.min.js?v=2";
-    var MODEL_V = "?v=3";      // must match the model-viewer data-src in project.html
+    var MODEL_V = "?v=4";      // must match the model-viewer data-src in project.html
     var MECH_V  = "?v=37";     // must match the mechanism iframe src in js/project.js
     var DWELL_MS = 400;
 

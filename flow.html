@@ -107,7 +107,7 @@
      js/vendor/model-viewer.min.js?v=2 (4.2.2, see js/vendor/README.txt) with
      the Draco decoder beside it in js/vendor/draco/. MV_SRC in the script
      below names the file; bump its ?v= when the vendored copy changes. -->
-<link rel="stylesheet" href="css/style.css?v=91">
+<link rel="stylesheet" href="css/style.css?v=93">
 </head>
 <body class="proj-body" data-project="flow">
 <a class="skip-link" href="#content">Skip to content</a>
@@ -174,11 +174,11 @@
   <span class="lb-count" id="lbCount"></span>
 </div>
 
-<script src="js/projects-data.js?v=39"></script>
-<script src="js/materials-data.js?v=13"></script>
+<script src="js/projects-data.js?v=53"></script>
+<script src="js/materials-data.js?v=14"></script>
 <!-- intrinsic dimensions of the hero + gallery photos, so their boxes are
      reserved before the files land (no reflow) and srcset can be emitted -->
-<script src="js/image-sizes.js?v=10"></script>
+<script src="js/image-sizes.js?v=19"></script>
 <!-- project pages hold the loader until their hero photo, hero clip, fonts,
      mechanism and near photos are in, and the 3D model's space is reserved
      (holdLoader in js/project.js); this flag tells main.js to hand reveal
@@ -189,8 +189,8 @@
    deploy), the loading screen never cleared. This one lives in the page. */
 setTimeout(function(){ document.body.classList.add("ready"); }, 15000);</script>
 <script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=77"></script>
+<script src="js/menu.js?v=93"></script>
 <!-- the page script lives in js/project.js (moved out 2026-11-03 so it caches across the five products) -->
-<script src="js/project.js?v=33"></script>
+<script src="js/project.js?v=38"></script>
 </body>
 </html>

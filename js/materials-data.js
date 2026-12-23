@@ -78,7 +78,7 @@ const MATERIAL_CATEGORIES = [
         bestUses:   "Hidden structural framing, rapid volumetric prototyping, sacrificial jigs.",
         lifecycle:  "",
         items: [
-          { name:"Pine / Spruce", slug:"pine-spruce", used:false, image:"pine-spruce.jpg", usedIn:[], aliases:[],
+          { name:"Pine / Spruce", slug:"pine-spruce", used:false, image:"pine-spruce.jpg", usedIn:[], aliases:["pine"],
             copy:"High strength-to-weight ratio. Prone to tear-out during machining." }
         ]
       },

@@ -887,6 +887,15 @@ html.kbd .cad-stage:has(model-viewer:focus-within)::before{content:""; position:
 /* Same look as .inq (INQUIRE) and .mv-ar (VIEW IN YOUR SPACE): the TEXT LINKS
    block near the end of this file. EXPLODED VIEW and LIGHT are toggles (ink
    with a red underline while on), RESET an action (underlined on hover). */
+/* versions of one product (23 Dec 2026, TAPE's sizes): arrows either side of the name, on a line of their own
+   at the head of the control row. Every name shares one cell, so the arrows stay put as the name changes. */
+.mv-vers{flex:0 0 100%; display:flex; align-items:center; margin:0 0 4px -12px;}
+.mv-vers .mv-step{min-width:44px; min-height:40px; padding:7px 12px; text-align:center;}
+.mv-names{display:inline-grid; text-align:center; font-family:var(--body); font-size:var(--t-label); letter-spacing:var(--ls-label); text-transform:uppercase; color:var(--ink);}
+.mv-names > span{grid-area:1 / 1; visibility:hidden;}
+.mv-names > span.on{visibility:visible;}
+.mv-vers.wait .mv-names{opacity:.45;}   /* the next model is on its way */
+.mv-say{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
 .mv-sel{padding-right:18px; -webkit-appearance:none; appearance:none;
   background-image:linear-gradient(45deg,transparent 50%,var(--red-text) 50%),linear-gradient(135deg,var(--red-text) 50%,transparent 50%);
   background-position:calc(100% - 6px) calc(50% + 1px),calc(100% - 1px) calc(50% + 1px);
@@ -1874,10 +1883,9 @@ body.proj-body{ --gut:var(--s1); --gallery-gap:var(--s1); --mar:var(--mar-edge);
 /* strengths 1 and 2 only (solid and dark grey): uncomment so the words take the page colour on the band.
 .em-host.em-on .em{color:var(--page);} */
 
-/* ---- DIMENSION DRAWINGS (Owen, 8 Dec 2026): under the tagline, a level 4 label (--ink-2) and the MM and IN
-        text links (the TEXT LINKS look). 16px under the tagline, 22px between links, no box. ---- */
-.hero-dwg{margin:var(--s1) 0 0; padding:0; display:flex; flex-wrap:wrap; align-items:baseline; column-gap:22px; max-width:none; text-align:left;}
-.hero-dwg-l{font-size:var(--t-label); letter-spacing:var(--ls-label); text-transform:uppercase; color:var(--ink-2); line-height:normal;}
+/* ---- DIMENSIONS (Owen, 14 Dec 2026): in the spec line, where the size was: "Dimensions:" and the IN and MM
+        text links (the TEXT LINKS look). The links take the spec line's own size, so they shrink with it. ---- */
+.hs-dim .dwg-link{font-size:inherit; margin-left:9px;}
 
 /* ---- 4 SECTION HEADINGS (Owen: "they must match the tagline under the title"): How it works,
         Process, Availability, Next project. The declarations are .hero-tagline's own (HERO section);

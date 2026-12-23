@@ -262,7 +262,9 @@
     var poster = pd ? ' poster="' + img(pf) + '"' : '';
     return '<figure class="fig vid" style="aspect-ratio:'+(ar||"16/9")+'" data-lb="'+i+'" tabindex="0" role="button">' +
       '<video src="'+u+'"'+poster+' muted loop'+(CLIP_STILL ? '' : ' autoplay')+' playsinline preload="metadata" ' +
-      'aria-label="'+esc(p.title)+' in use, silent looping clip"></video></figure>';
+      /* 22 Dec 2026: a clip with an entry in the alt map (e.g. "turntable.mp4") is labelled with it, so a
+         rendered clip is not announced as the product "in use"; without one the default stays. */
+      'aria-label="'+(real((p.alt || {})[src]) ? esc(p.alt[src]) : esc(p.title)+' in use, silent looping clip')+'"></video></figure>';
   }
 
   /* One figure. Cut-outs sit on the paper with no crop and no box.
@@ -415,15 +417,16 @@
     }).join('');
   }
 
-  /* DIMENSION DRAWINGS (Owen, 8 Dec 2026: "add a link to consumer drawings at the top of the page somewhere
-     for all projects"): the public dimension sheets, mm and inch, from `drawings` in the data. One row under
-     the tagline: a level 4 label and two text links (css/style.css "DIMENSION DRAWINGS"). A product with no
-     sheets gets nothing, never a dead link. */
-  function dwgLinks(){
+  /* DIMENSIONS (Owen, 14 Dec 2026: "remove measurements. put the links to the drawings there and just have 2
+     links IN and MM and keep the 'Dimensions:'"; replaces the DIMENSION DRAWINGS row under the tagline, 8 Dec).
+     In the spec line, where the size was: Dimensions: IN MM, two text links to the public sheets in `drawings`.
+     A product with no sheets yet keeps its size there, so the page still says how big it is. */
+  function dimsRow(){
     var d = p.drawings || {}, a = [];
-    if(real(d.mm))   a.push('<a class="dwg-link" href="'+img(d.mm)+'" target="_blank" rel="noopener" aria-label="Dimension drawings in millimetres (PDF)">MM</a>');
-    if(real(d.inch)) a.push('<a class="dwg-link" href="'+img(d.inch)+'" target="_blank" rel="noopener" aria-label="Dimension drawings in inches (PDF)">IN</a>');
-    return a.length ? '<p class="hero-dwg"><span class="hero-dwg-l">Dimension drawings</span>' + a.join('') + '</p>' : '';
+    if(real(d.inch)) a.push('<a class="dwg-link" href="'+img(d.inch)+'" target="_blank" rel="noopener" aria-label="IN, dimension drawing in inches (PDF)">IN</a>');
+    if(real(d.mm))   a.push('<a class="dwg-link" href="'+img(d.mm)+'" target="_blank" rel="noopener" aria-label="MM, dimension drawing in millimetres (PDF)">MM</a>');
+    if(a.length) return specRow("DIMENSIONS", '<span aria-hidden="true">Dimensions:</span>' + a.join(''), "hs-dim");
+    return real(p.size) ? specRow("SIZE", esc(p.size)) : '';
   }
 
   var rnd = mulberry(seedFrom(id));
@@ -556,13 +559,13 @@
   /* HERO SPEC LINE (Owen, 16 Nov 2026: "tightened and placed under the hero,
      max 2 lines"; then "2 lines ... make the hero bigger"; replaces the 13 Nov
      spec table in the text column). At most two lines under the photo (now 7
-     columns), the values only, in this order: YEAR, SIZE, STATUS, PRICE,
+     columns), the values only, in this order: YEAR, DIMENSIONS (two links, 14 Dec), STATUS, PRICE,
      MATERIALS (each a text link to the Materials page), EXHIBITED (last, so
      the materials can start on the first line), with
      INQUIRE at the right end of the first line, just under the photo's bottom
      right corner (review Q1). 16 Nov (e), Owen: "move the materials to the
      second line"; 16 Nov evening (review D1): "status on line 2 is better".
-     Line 1 is YEAR, SIZE, PRICE at the left and INQUIRE at the right; line 2
+     Line 1 is YEAR, DIMENSIONS, PRICE at the left and INQUIRE at the right; line 2
      starts with MATERIALS (.hs-mat), then EXHIBITED and FINISH, with STATUS
      (.hs-st) at its right end, under INQUIRE. It is still a dl: the
      labels (dt) are there for screen readers and hidden on screen. The FINISH
@@ -584,7 +587,7 @@
     '<div class="hero-info">' +
       '<dl class="hero-spec">' +
         (year ? specRow("YEAR", esc(year)) : '') +
-        (real(p.size) ? specRow("SIZE", esc(p.size)) : '') +
+        dimsRow() +
         (real(p.status) ? specRow("STATUS", '<span class="st">' + slashParts(p.status) + '</span>', "hs-st") : '') +
         (real(p.price) ? specRow("PRICE", '<span class="price">' + esc(p.price) + '</span>') : '') +
         (real(p.materials) ? specRow("MATERIALS", '<span class="hero-chips">' + matChips(p.materials) + '</span>', "hs-mat") : '') +
@@ -635,7 +638,6 @@
           '<div class="hero-head">' +
             '<h1 class="hero-title">'+esc(p.title)+'</h1>' +
             (real(p.teaser)?'<p class="hero-tagline">'+esc(p.teaser)+'</p>':'') +
-            dwgLinks() +
           '</div>' +
         '</div>' +
         '<div class="hero-aside-btm">' +
@@ -662,6 +664,17 @@
   // cursor is over the box, and is pointer-events:none everywhere else so
   // the page scrolls and its links stay clickable through the flooded model.
   var glbView = real(p.modelRender) ? p.modelRender : (real(p.model) ? p.model : "");
+  /* VERSIONS OF ONE PRODUCT IN ONE VIEWER (Owen, 23 Dec 2026, TAPE's three sizes): p.modelVersions =
+     [{ id, name, file }]. Two or more give the control row a pair of arrows with the version's name between
+     them (see "MODEL VERSIONS" further down). The first one opens; ?model=<id> opens another (the QR code
+     uses it, so the phone gets the version on screen). Without the key nothing changes. */
+  var mvVers = (p.modelVersions || []).filter(function(v){ return v && real(v.file); }), mvAt = 0;
+  if(mvVers.length > 1){
+    var mvAsk = (/[?&]model=([\w-]+)/.exec(location.search) || [])[1];
+    mvVers.forEach(function(v, i){ if(v.id === mvAsk) mvAt = i; });
+    glbView = mvVers[mvAt].file;
+  } else mvVers = [];
+  function mvAlt(){ return p.title + (mvVers.length ? " " + mvVers[mvAt].name : "") + " 3D model"; }
   // load the model-viewer library only when there is actually a model to show
   var MV_SRC = "js/vendor/model-viewer.min.js?v=2";
   /* ---------- VIEWER FAILURE (2026-11-02, review A2 / Q38) ----------
@@ -901,12 +914,12 @@
         // (see "MODEL LOAD"), which armModel() calls as soon as the page is
         // built; until then an empty model-viewer renders transparent and asks
         // for no WebGL context.
-        // ?v=3 : OMNI GLB stripped of its INK_ outline meshes 2026-11-02 (?v=2: re-exported 2026-08-29 with 512px textures)
+        // ?v=4 : TRAK birch beta model 2026-12-23. ?v=3 : OMNI GLB stripped of its INK_ outline meshes 2026-11-02 (?v=2: re-exported 2026-08-29 with 512px textures)
         // (1.5MB -> 772KB, ~122MB of GPU texture memory down to ~30MB) under
         // the same filename. Keep in step with MODEL_V in js/menu.js (the next-page warm-up list).
-        '<model-viewer id="mv" data-src="'+img(glbView)+'?v=3" ' +
+        '<model-viewer id="mv" data-src="'+img(glbView)+'?v=4" ' +
           (real(p.modelUSDZ)?'ios-src="'+img(p.modelUSDZ)+'" ':'') +
-          'alt="'+esc(p.title)+' 3D model" camera-controls touch-action="pan-y" ' +
+          'alt="'+esc(mvAlt())+'" camera-controls touch-action="pan-y" ' +
           // camera radius is set as a % of the auto-framing distance so the
           // DEFAULT model size is decoupled from the (deliberately huge) element:
           // 230% starts it small + clears the control bar; min 45% lets a zoom-in
@@ -983,6 +996,13 @@
       // reset, the material picker (and the light switch) beside them. No borders or chips; these should read as
       // printed text until touched.
       '<div class="mv-bar">' +
+        (mvVers.length ? '<div class="mv-vers" role="group" aria-label="Version">' +
+          '<button class="mv-btn mv-step" type="button" data-step="-1">&larr;</button>' +
+          // every name sits in the same cell, so the arrows never move as the name changes
+          '<span class="mv-names">' + mvVers.map(function(v, i){ return '<span'+(i === mvAt ? ' class="on"' : '')+' aria-hidden="true">'+esc(v.name)+'</span>'; }).join("") + '</span>' +
+          '<button class="mv-btn mv-step" type="button" data-step="1">&rarr;</button>' +
+          '<span class="mv-say" aria-live="polite"></span>' +
+        '</div>' : '') +
         '<div class="mv-group mv-left">' +
           '<button class="mv-btn" data-act="explode" hidden aria-pressed="false">EXPLODED VIEW</button>' +
           '<button class="mv-btn" data-act="reset">RESET</button>' +
@@ -1592,6 +1612,9 @@
     var pwrBtn= stage.querySelector('[data-act="power"]');
     var sel   = stage.querySelector('.mv-sel');
     var defaultOrbit = mv.getAttribute("camera-orbit");
+    // another version's address: the same folder and ?v= as the one the page opened with
+    var mvQ = mv.getAttribute("data-src").split("?")[1] || "";
+    function mvSrc(v){ return img(v.file) + (mvQ ? "?" + mvQ : ""); }
 
     /* ---------- MODEL AND CONTROL BAR FADE IN TOGETHER (3 Nov 2026) ----------
        The model now builds after the loader has gone (see "MODEL LOAD"), so
@@ -1624,6 +1647,12 @@
        height before the reveal. The load handler further down confirms them
        from the loaded model (and hides any the model turns out not to have). */
     glbInfoP = readGlbInfo(new URL(mv.getAttribute("data-src"), location.href).href);
+    // several versions: every one's box is read too, so the space suits them all and a change of version moves nothing
+    var versInfo = [];
+    if(mvVers.length) glbInfoP = Promise.all(mvVers.map(function(v, i){ 
+        // the others get 2 s: a slow one must not hold up the space for the one that opens
+        return i === mvAt ? glbInfoP : Promise.race([readGlbInfo(new URL(mvSrc(v), location.href).href), new Promise(function(ok){ setTimeout(function(){ ok(null); }, 2000); })]); }))
+      .then(function(all){ versInfo = all; return all[mvAt]; });
     glbInfoP.then(function(info){
       glbInfo = info;
       if(info){
@@ -1877,9 +1906,14 @@
            the slot above the gallery, the gallery then no longer counted as
            above, and the model jumped up to the hero photo. */
         var cy0 = cy - old;
-        var imgs = Array.prototype.slice.call(document.querySelectorAll("#content img"))
-          .map(function(i){ return i.getBoundingClientRect(); })
-          .filter(function(b){ return b.height > 40 && b.bottom <= cy0 && b.right > left && b.left < right; });
+        /* "#content video" (22 Dec 2026): a gallery clip (galleryVideo, under the thumbnails) counts as a photo
+           above. Without it the model aimed at the thumbnails and sat on top of the clip (NEB and ORBIT turntables);
+           now it overlaps the clip's foot like any photo. Pages without a gallery clip are unchanged. */
+        /* 23 Dec 2026: a gallery photo is always above, however far its column hangs down beside the pulled-up
+           row (TAPE's second row of photos ran past the slot's middle, was not counted, and the model covered it). */
+        var imgs = Array.prototype.slice.call(document.querySelectorAll("#content img, #content video"))
+          .map(function(i){ var b = i.getBoundingClientRect(); b.up = b.bottom <= cy0 || !!i.closest(".hero-gallery"); return b; })
+          .filter(function(b){ return b.height > 40 && b.up && b.right > left && b.left < right; });
         if(!imgs.length){ stage.style.marginTop = ""; return; }   // nothing above: no stale shift (5 Nov 2026)
         var low = imgs.reduce(function(a, b){ return b.bottom > a.bottom ? b : a; });
         var want = low.bottom - OVERLAP_AIM * low.height;
@@ -1933,7 +1967,7 @@
        dims: the GLB's box, from readGlbInfo before the model loads (so the
        space is reserved at the reveal) or from the model itself. */
     var FIT_MARGIN = 24;
-    function layoutModel(dims){
+    function layoutModel(dims, sizeOnly){
       var stage = mv.parentElement;
       var sr = stage.getBoundingClientRect(), slotPx = sr.height;
       if(!slotPx || !dims || !dims.y) return 0;
@@ -1961,8 +1995,11 @@
       var elW = mv.offsetWidth, elH = mv.offsetHeight;
       if(elW && W) T = Math.min(T, 0.92 * elW * dims.y / W);
       if(elH) T = Math.min(T, 0.92 * elH * sc / k);
-      if(W / dims.y > 0.8) T = Math.min(T, sr.width * 0.84 * dims.y / W);
-      T = Math.max(T, Math.min(slotPx, 160));             // a window too short to fit anything
+      var wideT = W / dims.y > 0.8 ? sr.width * 0.84 * dims.y / W : Infinity;
+      T = Math.min(T, wideT);
+      // a window too short to fit anything. With versions, a low, long one (TAPE's Office unit) also stays inside its width on a phone
+      T = Math.max(T, Math.min(slotPx, 160, mvVers.length ? wideT : Infinity));
+      if(sizeOnly) return { T: T, h: T * k };
       document.documentElement.style.setProperty("--model-fill-eff", String(Math.round((T / slotPx) * 1000) / 1000));
       lastFit = { px: T, dims: dims, th: th, ph: ph };
       fitOverlap(stage, T, dims, th, ph);
@@ -1976,7 +2013,18 @@
         if(real && !real.y) real = null;
         // the space follows the GLB's numbers once known, so it never moves
         // when the model lands; the camera follows the model itself
-        var targetPx = layoutModel((glbInfo && glbInfo.dims) || real);
+        var own = (glbInfo && glbInfo.dims) || real, targetPx;
+        var boxes = versInfo.filter(Boolean).map(function(i){ return i.dims; });
+        if(boxes.length > 1 && own){
+          // the space belongs to the version that stands tallest on screen, the camera to the one shown
+          var tall = own, most = 0;
+          boxes.forEach(function(d){ var q = layoutModel(d, true); if(q && q.h > most){ most = q.h; tall = d; } });
+          var me = layoutModel(own, true) || { T:0, h:most };
+          targetPx = me.T;
+          layoutModel(tall);
+          // a lower version keeps its top where the tallest one's is, so it still reaches the photo above
+          mv.style.marginTop = most > me.h + 1 ? -Math.round((most - me.h) / 2) + "px" : "";
+        } else targetPx = layoutModel(own);
         if(!real || !targetPx) return;
         /* the element's on-screen height AT REST (its bounding box, tilted
            and scaled), not whatever a hover has eased it to: what the camera
@@ -2053,7 +2101,7 @@
       var qrBox = stage.querySelector('.mv-qr');
       if(!arBtn || !qrBox) return;
       var qrImg = qrBox.querySelector('.mv-qr-img');
-      var qrDrawn = false, qrOpen = false;
+      var qrDrawn = false, qrOpen = false, qrFor = mvAt;
 
       /* Does this browser advertise Apple's <a rel="ar"> hand-off? True in iOS
          Safari. NOT true in Chrome or Firefox on iOS, even though those are
@@ -2129,6 +2177,7 @@
           u.hash = "";
           u.searchParams.delete("cb");
           u.searchParams.set("ar", "1");
+          if(mvVers.length) u.searchParams.set("model", mvVers[mvAt].id);
           return u.href;
         } catch(e){ return location.href; }
       }
@@ -2159,12 +2208,14 @@
 
       function toggleQR(){
         qrOpen = !qrOpen;
+        if(qrOpen && qrFor !== mvAt){ qrDrawn = false; qrFor = mvAt; }   // another version since: a new code
         if(qrOpen) drawQR();
         qrBox.hidden = !qrOpen;
         arBtn.setAttribute("aria-expanded", qrOpen ? "true" : "false");
         arBtn.classList.toggle("active", qrOpen);
       }
 
+      mv.addEventListener("newo-version", function(){ if(qrOpen) toggleQR(); });
       arBtn.addEventListener("click", function(){
         if(canDoAR()){
           // prefer model-viewer (it handles Scene Viewer + WebXR properly);
@@ -2475,7 +2526,9 @@
     /* DRAWING VIEW removed (Owen, 2026-10-28). Pipeline GLBs still carry the
        WEB_Ink linework material; it is exported invisible, so it never shows. */
 
+    var emis = [], emis0 = [], exReset = null;   // emis0: each one's own glow (never "base": that is the page's folder)
     mv.addEventListener("load", function(){
+      if(exReset) exReset();          // another version came in: closed, nothing kept from the last one
       frameModel();
       // model-viewer's own focus ring draws round the whole oversized, tilted
       // element; the stage frame in css/style.css is the ring (3 Nov 2026)
@@ -2492,7 +2545,7 @@
       // The render's LED material is emissive; scaling its emissiveFactor dims
       // the glow through the frosted-glass shade. If the emissive material can't
       // be read for some reason, fall back to dimming the whole scene exposure.
-      var emis = [], base = [];
+      var again = emis.wired; emis = []; emis0 = []; emis.wired = true;     // again: the listeners below are on already
       try {
         (mv.model && mv.model.materials || []).forEach(function(m){
           var ef = null; try { ef = m.emissiveFactor; } catch(e){}
@@ -2500,13 +2553,13 @@
           // stand in here too; dropped 2026-11-02, since a future part named
           // "led_housing" would get a LIGHT ON button that does nothing.
           var lit = ef && (ef[0]>0 || ef[1]>0 || ef[2]>0);
-          if(lit){ emis.push(m); base.push([ef[0],ef[1],ef[2]]); }
+          if(lit){ emis.push(m); emis0.push([ef[0],ef[1],ef[2]]); }
         });
       } catch(e){}
       var lampOn = true, level = 0.8;     // the glow it always had at the slider's default
       function applyLamp(){
         var v = lampOn ? level : 0;
-        if(emis.length){ emis.forEach(function(m,i){ var b=base[i]; try{ m.setEmissiveFactor([b[0]*v,b[1]*v,b[2]*v]); }catch(e){} }); }
+        if(emis.length){ emis.forEach(function(m,i){ var b=emis0[i]; try{ m.setEmissiveFactor([b[0]*v,b[1]*v,b[2]*v]); }catch(e){} }); }
         else { mv.exposure = 0.3 + 1.1*v; }   // fallback: dim the whole scene
       }
       /* A fixed "LIGHT" label with aria-pressed (Owen, 16 Nov 2026, review Q9;
@@ -2519,7 +2572,7 @@
       var hasLamp = emis.length > 0 || p.modelLight === true;
       if(hasLamp && pwrBtn){
         pwrBtn.hidden = false;
-        pwrBtn.addEventListener("click", function(){ setPwr(!lampOn); });
+        pwrBtn.onclick = function(){ setPwr(!lampOn); };
         setPwr(true);
       } else if(pwrBtn) pwrBtn.hidden = true;     // put in early from the GLB's JSON, not confirmed
 
@@ -2532,7 +2585,7 @@
         sel.hidden = false;
         sel.innerHTML = vs.map(function(v){ return '<option value="'+v+'">'+String(v).toUpperCase()+'</option>'; }).join("");
         sel.value = mv.variantName || vs[0];
-        sel.addEventListener("change", function(){ mv.variantName = sel.value; });
+        sel.onchange = function(){ mv.variantName = sel.value; };
       }
 
       // explode: plays a baked glTF animation whose name contains "explode".
@@ -2540,9 +2593,12 @@
       // the parts apart in Blender and export the animation; this scrubs it.
       var anims = mv.availableAnimations || [];
       var exName = anims.filter(function(a){ return /explode/i.test(a); })[0];
-      if(!exName && exBtn) exBtn.hidden = true;   // put in early from the GLB's JSON, not confirmed
-      if(exName){
-        exBtn.hidden = false;
+      if(exBtn) exBtn.hidden = !exName;   // put in early from the GLB's JSON, not confirmed
+      if(exName && again && exReset){     // the clip of the version that just came in: at rest, closed
+        mv.animationName = exName;
+        mv.pause();
+        try { mv.currentTime = 0; } catch(e){}
+      } else if(exName){
         mv.animationName = exName;
         mv.pause();
         try { mv.currentTime = 0; } catch(e){}
@@ -2581,6 +2637,11 @@
           return null;
         }
         var exStep = 0, raf = null, t1 = undefined;   // exStep: 0 closed, 1 stage 1, 2 fully open
+        exReset = function(){
+          cancelAnimationFrame(raf);
+          exStep = 0; t1 = undefined; exOpen = false; exT = 0; exSamples = exFit = null;
+          exBtn.classList.remove("active"); exBtn.setAttribute("aria-pressed", "false"); exBtn.removeAttribute("title");
+        };
         exBtn.addEventListener("click", function(){
           // stop a hair short of the end: the clip loops, so currentTime = duration
           // wraps straight back to 0 and the product snaps shut again. Read at
@@ -2626,6 +2687,97 @@
         });
       }
     });
+
+  /* ---------- MODEL VERSIONS (Owen, 23 Dec 2026) ----------
+     The arrows step through p.modelVersions, round and round. The next file is fetched while the present
+     model stays up; only then does the model fade out, change behind the fade and come back framed at its
+     own size and at the angle it was left. A file that does not arrive changes nothing. Quick presses land
+     on the last one asked for. The other versions are fetched ahead once the viewer has been on screen. */
+  if(mvVers.length) (function(){
+    var row = stage.querySelector(".mv-vers"), names = row.querySelectorAll(".mv-names > span"), say = row.querySelector(".mv-say");
+    var n = mvVers.length, want = mvAt, busy = false, landed = false, skip = null;   // landed: the first model is in. skip: a newer press lets go of the file being waited for
+    function label(i, spoken){
+      Array.prototype.forEach.call(names, function(s, k){ s.classList.toggle("on", k === i); });
+      Array.prototype.forEach.call(row.querySelectorAll(".mv-step"), function(b){
+        var d = +b.getAttribute("data-step");
+        row.setAttribute("aria-label", "Version: " + mvVers[i].name);
+        b.setAttribute("aria-label", (d < 0 ? "Previous version: " : "Next version: ") + mvVers[(i + d + n) % n].name);
+      });
+      if(spoken) say.textContent = mvVers[i].name;
+    }
+    var got = {}; got[mvAt] = Promise.resolve();
+    function get(i){
+      var cut = window.AbortController ? new AbortController() : null;
+      if(!got[i]) setTimeout(function(){ if(cut) cut.abort(); }, 60000);      // a request that hangs is given up (no effect once it is in)
+      if(!got[i]) got[i] = fetch(mvSrc(mvVers[i]), cut ? { signal: cut.signal } : {}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .catch(function(e){ delete got[i]; throw e; });
+      return got[i];
+    }
+    function wait(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
+    function wait_(on){ row.classList.toggle("wait", on); row.setAttribute("aria-busy", on ? "true" : "false"); }
+    function frames(k){ return new Promise(function(ok){ (function f(){ if(k-- <= 0) ok(); else requestAnimationFrame(f); })(); }); }
+    function put(i){
+      return new Promise(function(ok, no){
+        function end(e){ mv.removeEventListener("load", good); mv.removeEventListener("error", bad, true); clearTimeout(t); e ? no(e) : ok(); }
+        function good(){ end(); }
+        // held here, so one bad version does not take the whole viewer off the page (viewerFailed)
+        function bad(e){ e.stopImmediatePropagation(); end(new Error("model error")); }
+        var t = setTimeout(function(){ end(new Error("no load in 30 s")); }, 30000);
+        mv.addEventListener("load", good); mv.addEventListener("error", bad, true);
+        mvAt = i; glbInfo = versInfo[i] || null; homeTarget = null;
+        mv.cameraTarget = "auto auto auto";
+        var src = mvSrc(mvVers[i]);
+        mv.setAttribute("alt", mvAlt()); mv.setAttribute("data-src", src); mv.setAttribute("src", src);
+      });
+    }
+    function go(){
+      if(busy) return; busy = true;
+      var i = want, from = mvAt;
+      wait_(true);
+      Promise.race([get(i), new Promise(function(ok){ skip = ok; })]).then(function(){
+        skip = null;
+        if(want !== i) return;
+        mv.style.opacity = "0";
+        return wait(REDUCE_MOTION ? 0 : 360).then(function(){ return put(i); })
+          .catch(function(e){
+            try { console.warn("model version " + mvVers[i].file + " not shown:", e); } catch(e2){}
+            if(want === i) want = from;
+            return put(from);
+          })
+          .then(function(){ frameModel(); if(mv.jumpCameraToGoal) mv.jumpCameraToGoal(); return frames(3); })
+          .then(function(){ if(want === mvAt) mv.style.opacity = ""; });
+      }).catch(function(e){
+        try { console.warn("model version not fetched:", e); } catch(e2){}
+        if(want === i) want = mvAt;
+        mv.style.opacity = "";
+      }).then(function(){
+        busy = false; skip = null;
+        if(want !== mvAt){ go(); return; }
+        mv.style.opacity = ""; wait_(false); label(mvAt, true);
+        try { mv.dispatchEvent(new CustomEvent("newo-version")); } catch(e){}      // an open QR panel closes: its code is for the last one
+      });
+    }
+    row.addEventListener("click", function(e){
+      var b = e.target.closest(".mv-step"); if(!b) return;
+      want = (want + +b.getAttribute("data-step") + n) % n;
+      label(want);
+      if(busy){ if(skip) skip(); }
+      else if(landed) go();                              // pressed before the first model is in: done as it lands
+    });
+    label(mvAt);
+    var save = navigator.connection && navigator.connection.saveData;
+    mv.addEventListener("load", function(){
+      landed = true;
+      if(want !== mvAt) setTimeout(go, 400);
+      if(save || !window.IntersectionObserver) return;
+      var io = new IntersectionObserver(function(en){
+        if(!en[en.length - 1].isIntersecting) return;
+        io.disconnect();
+        mvVers.reduce(function(q, v, i){ return q.then(function(){ return get(i).catch(function(){}); }); }, wait(1200));
+      });
+      io.observe(mv.parentElement);
+    }, { once:true });
+  })();
   }
 
   // project title: now a real on-page h1 at the top of the hero's text

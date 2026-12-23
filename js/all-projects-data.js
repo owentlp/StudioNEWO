@@ -50,8 +50,10 @@ const ALL_PROJECTS = [
   { from:"omni" },
   { from:"halo", focus:"0% 50%" },
   { from:"flow" },
+  { from:"loots" },              // 22 Dec 2026: the product page; its case study PDF stays on Solutions
+  { from:"tape" },               // 23 Dec 2026
+  { from:"toronto-kit",      status:"Proposal",          focus:"50% 50%" },
   { from:"sonic-touch",      status:"Prototype, tested", fit:"contain", bg:"#fcfcfa" },
-  { from:"loots",            status:"Exhibited 2025",    focus:"50% 62%" },
   { from:"vacancy-to-value", status:"Proposal",          focus:"17% 50%" }
 ];
 

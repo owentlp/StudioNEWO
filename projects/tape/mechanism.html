@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TAPE · choose your tapes</title>
+<script>/* DARK MODE: follow the page's ?theme test switch if it set one; else the system */
+(function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
+<style>
+  /* 22 Dec 2026. The interactive tape picker for the TAPE page. Same family as projects/orbit
+     and trak: transparent, ink line art, red for the chosen thing only, text controls.
+     Front and side elevation of the dispenser, to scale, from the rev J numbers
+     (01_CAD\Scripts\TapeDispenser\g2.py REV J block and TD_J_report.txt).
+     Tap a roll to pick it, then pick its tape. Drag a roll to move its lane. */
+  :root{
+    --paper:#ffffff;
+    --ink:#141414;
+    --red:#e2191b;
+    --mono:"OCR-B Local","OCR B","OCR-B",ui-monospace,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:transparent;color:var(--ink);
+    font-family:var(--mono);-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:none;margin:0;padding:0;}
+  .stage{position:relative;background:transparent;}
+  svg{display:block;width:100%;height:auto;touch-action:pan-y;overflow:visible;user-select:none;-webkit-user-select:none;}
+  svg:focus{outline:none;} svg:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;}
+  svg.grab{cursor:grab;} svg.drag{cursor:grabbing;}
+  .ln{fill:none;stroke:var(--ink);stroke-width:1.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;}
+  .fine{fill:none;stroke:var(--ink);stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.32;}
+  .dash{stroke-dasharray:4 3;}
+  .pick{fill:none;stroke:var(--red);stroke-width:2px;vector-effect:non-scaling-stroke;}
+  .glass{fill:var(--paper);fill-opacity:.55;}
+  .metal{fill:var(--metal);}
+  text{font-family:var(--mono);fill:var(--ink);}
+  .ui{display:flex;flex-direction:column;align-items:flex-start;padding:6px 0 0 9.574%;}
+  .modes{display:flex;flex-wrap:wrap;gap:0 22px;margin:0;}
+  .modes button{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--red-text);background:transparent;border:0;padding:7px 0;cursor:pointer;border-radius:0;}
+  .modes button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:4px;}
+  @media (hover:hover){ .modes button:not([aria-pressed="true"]):not([aria-disabled="true"]):hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px;} }
+  .modes button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+  .modes button[aria-disabled="true"]{color:var(--ink-2);opacity:.6;cursor:default;}
+  .meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:4px 0 0;max-width:46ch;
+    font-size:10.5px;line-height:1.36;color:var(--ink);}
+  .desc{min-height:5.44em;}   /* four lines held (five on a phone), so the page does not move as tapes change */
+  .hint{font-family:var(--mono);font-size:8.5px;line-height:1.36;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink);opacity:.62;white-space:nowrap;transition:opacity .3s ease;}
+  .hint.gone{opacity:0;}
+  @media (max-width:640px){
+    .ui{padding:10px 12px 0;}
+    .modes{gap:0 14px;}
+    .modes button{padding:11px 0;}
+    .meta{font-size:11px;}
+    .desc{min-height:6.8em;}
+  }
+  @media (prefers-reduced-motion:reduce){ .hint{transition:none;} }
+  /* DARK MODE: the same colours, switched by theme. Colours only. */
+  :root{ color-scheme:light dark; --paper:light-dark(#ffffff,#131312); --ink:light-dark(#141414,#e9e7e2); --red-text:light-dark(#b5120f,#ff5a4f); --ink-2:light-dark(#5a5957,#a5a39e); --metal:light-dark(#d9d7d2,#3a3936); }
+  :root[data-theme="light"]{ color-scheme:light; } :root[data-theme="dark"]{ color-scheme:dark; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" data-drag="yes" data-hint-in=".meta" data-hint-pos="last">
+      <svg id="c" class="grab" role="group" tabindex="0" aria-label="Arrow keys choose a lane, Shift and an arrow key move it. Front and side view of the TAPE dispenser, to scale. Each roll of tape has its own lane between two clear side plates; the frame grows and shrinks as rolls are added, changed or removed"></svg>
+    </div>
+    <div class="ui">
+      <div class="modes" id="sizes" role="group" aria-label="Dispenser size"></div>
+      <div class="modes" id="tapes" role="group" aria-label="Tape in the chosen lane"></div>
+      <div class="modes" id="lanes" role="group" aria-label="Lanes">
+        <button id="add">Add a lane</button>
+        <button id="remove">Remove lane</button>
+        <button id="prev" aria-label="Choose the lane to the left">Previous</button>
+        <button id="next" aria-label="Choose the lane to the right">Next</button>
+      </div>
+      <div class="meta">
+        <span class="desc" id="desc" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  /* where the site's fonts and js are: beside this file's grandparent on the site, in Website\ from the product folder */
+  const BASE=/\/projects\//.test(location.pathname.replace(/\\/g,'/')) ? '../../' : '../../Website/';
+
+  /* ---------- SIZES, mm (g2.py REV J). lane = 6 mm sheets in the base block, stack = sheets inside the roll ---------- */
+  const TAPES={
+    clear:     {n:'Clear',      full:'Clear office tape', od:53.5,  w:19.05, core:26,   lane:4, stack:3, big:false, col:'#e4dfcc', coreIn:'1 in'},
+    packing:   {n:'Packing',    full:'Packing tape',      od:97.5,  w:48,    core:77,   lane:9, stack:8, big:true,  col:'#c8a46b', coreIn:'3 in'},
+    painters:  {n:"Painter's",  full:"Painter's tape",    od:117.8, w:35.8,  core:77,   lane:7, stack:5, big:true,  col:'#6f9bc2', coreIn:'3 in'},
+    electrical:{n:'Electrical', full:'Electrical tape',   od:74.1,  w:19.05, core:26.5, lane:4, stack:3, big:false, col:'#33322f', coreIn:'1 in'},
+    duct:      {n:'Duct',       full:'Duct tape',         od:104.5, w:48,    core:78.6, lane:9, stack:8, big:true,  col:'#96938c', coreIn:'3 in'}
+  };
+  const SIZES={ Office:['clear'], Desk:['clear','packing','painters'], Shop:['packing','painters','electrical','duct'] };
+  const MAX=4;                                        // the largest frame drawn up so far is four lanes (Shop)
+  const Q=6, L=193, IN=11.1125, BASE_H=25.4, POST=3, HEAD_H=5, HEAD_R=4, SLOT=1.6;
+  const FRAME={ tall:{ax:71.2,H:82.3125,bb:74.225,top:94.9,tip:97.4}, low:{ax:41,H:52.1125,bb:44.025,top:64.7,tip:67.2} };
+  const CR={ big:{r:64.2,cy:71.2}, small:{r:34,cy:41} };
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $=id=>document.getElementById(id), svg=$('c');
+
+  /* ---------- STATE. Each lane eases w (block width), r, core, rw (roll) and x (its left edge from the frame's centre) ---------- */
+  let lanes=[], sel=0, uid=0, spare=0, drag=null, visible=true, raf=0, last=0;
+  const S={G:0, ax:71.2, H:82.3, bb:74.2, top:94.9, tip:97.4, r:30, core:13, cr:64.2, cy:71.2};   // eased frame and side view
+  const live=()=>lanes.filter(l=>!l.dying);
+  /* sheets the frame needs: the blocks, or the axle stack (each roll's plugs plus a spacer at each edge and between
+     rolls) if that is longer; the spare sheets stay with one lane (as the Office frame's fifth sheet does), so no width changes in a drag */
+  function plan(){
+    const a=live(), sum=a.reduce((s,l)=>s+TAPES[l.t].lane,0), need=a.reduce((s,l)=>s+TAPES[l.t].stack,0)+a.length+1;
+    const extra=Math.max(0,need-sum); if(!a.some(l=>l.id===spare)) spare=a[0].id; a.forEach(l=>l.sh=TAPES[l.t].lane+(l.id===spare?extra:0));
+    const kind=a.every(l=>l.t==='clear')?'low':'tall', gap=(sum+extra)*Q, f=FRAME[kind];
+    const rMax=Math.max(...a.map(l=>TAPES[l.t].od/2));
+    return {gap, f, W:gap+2*Q+2*HEAD_H, H:Math.max(f.ax+rMax, f.tip+1)};
+  }
+  function targets(){
+    const p=plan(); let x=-p.gap/2;
+    lanes.forEach(l=>{ const T=TAPES[l.t]; l.to={w:l.dying?0:l.sh*Q, r:T.od/2, core:T.core/2, rw:l.dying?0:T.w, x}; x+=l.to.w; });
+    const T=TAPES[live()[sel].t], c=T.big?CR.big:CR.small;
+    S.to={G:p.gap, ax:p.f.ax, H:p.f.H, bb:p.f.bb, top:p.f.top, tip:p.f.tip, r:T.od/2, core:T.core/2, cr:c.r, cy:c.cy};
+    return p;
+  }
+  const newLane=t=>({t,id:++uid,w:0,r:TAPES[t].od/2,core:TAPES[t].core/2,rw:0,x:0});
+  function step(dt){
+    const k=reduce?1:1-Math.exp(-dt/0.11); let busy=false;
+    const go=(o,key,to)=>{ const d=to-o[key]; if(Math.abs(d)<0.02) o[key]=to; else { o[key]+=d*k; busy=true; } };
+    for(const key in S.to) go(S,key,S.to[key]);
+    lanes.forEach(l=>{ for(const key in l.to) if(!(key==='x'&&drag&&drag.moved&&drag.l===l)) go(l,key,l.to[key]); });
+    const n=lanes.length; lanes=lanes.filter(l=>!(l.dying&&l.w<0.05)); if(lanes.length!==n) targets();
+    return busy;
+  }
+  function wake(){ if(!raf&&visible){ last=performance.now(); raf=requestAnimationFrame(tick); } }
+  function tick(now){ raf=0; const dt=Math.max(0,Math.min(0.25,(now-last)/1000)); last=now; const busy=step(dt); draw(); if((busy||drag)&&visible) raf=requestAnimationFrame(tick); }
+
+  /* ---------- LAYOUT. Wide (940 across): front view left, side view right. Phone (470): front over side.
+     TOP: the page pulls this frame up under the how-it-works text (28% of its width, 20% on a phone): nothing above it ---------- */
+  let V={};
+  function layout(){
+    const phone=svg.parentElement.clientWidth<=640;
+    V=phone ? {phone,W:470,H:668,s:1.62,fx:235,fy:352,sx:235,sy:630,ts:13}
+            : {phone,W:940,H:556,s:1.62,fx:300,fy:512,sx:693,sy:512,ts:11};
+    svg.setAttribute('viewBox','0 0 '+V.W+' '+V.H);
+  }
+  const f1=v=>(Math.round(v*100)/100);
+  const X=x=>f1(V.fx+x*V.s), Y=z=>f1(V.fy-z*V.s), U=u=>f1(V.sx+(u-L/2)*V.s), Z=z=>f1(V.sy-z*V.s);
+  const line=(c,a,b,d,e)=>`<path class="${c}" d="M${a} ${b}L${d} ${e}"/>`;
+  const rect=(c,x0,y0,x1,y1,st)=>`<path class="${c}" ${st||''} d="M${x0} ${y0}H${x1}V${y1}H${x0}Z"/>`;
+  const circ=(c,x,y,r,st)=>`<circle class="${c}" ${st||''} cx="${x}" cy="${y}" r="${f1(r)}"/>`;
+  const fill=(col,o)=>`style="fill:${col};fill-opacity:${o||1}"`;
+
+  function front(){
+    let s=''; const g=S.G/2, chosen=live()[sel];
+    s+=line('fine',X(-132),Y(0),X(132),Y(0));
+    /* rolls, the chosen (or dragged) one last so it passes in front */
+    const order=lanes.slice().sort((a,b)=>(a===(drag&&drag.l))-(b===(drag&&drag.l)));
+    order.forEach(l=>{ if(l.rw<0.3) return; const c=l.x+l.w/2, a=X(c-l.rw/2), b=X(c+l.rw/2);
+      s+=rect('ln',a,Y(S.ax+l.r),b,Y(S.ax-l.r),fill(TAPES[l.t].col));
+      s+=line('fine dash',a,Y(S.ax+l.core),b,Y(S.ax+l.core))+line('fine dash',a,Y(S.ax-l.core),b,Y(S.ax-l.core)); });
+    /* the base blocks: clear, so the roll shows through; one line per 6 mm sheet */
+    lanes.forEach(l=>{ if(l.w<0.3) return; const n=Math.max(1,Math.round(l.w/Q));
+      s+=rect('ln glass',X(l.x),Y(BASE_H),X(l.x+l.w),Y(0));
+      for(let i=1;i<n;i++) s+=line('fine',X(l.x+l.w*i/n),Y(BASE_H),X(l.x+l.w*i/n),Y(0)); });
+    /* front posts, low one inside the blocks */
+    s+=rect('fine',X(-g),Y(IN+POST),X(g),Y(IN-POST));
+    s+=rect('ln metal',X(-g),Y(S.ax+POST),X(g),Y(S.ax-POST));
+    /* backer and blade */
+    s+=rect('ln glass',X(-g),Y(S.top),X(g),Y(S.bb));
+    const b=g-2.5, n=Math.max(2,Math.round(2*b/2.5)), p=2*b/n; let d=`M${X(-b)} ${Y(S.top)}`;
+    for(let i=0;i<n;i++) d+=`L${X(-b+p*(i+.25))} ${Y(S.tip)}L${X(-b+p*(i+1))} ${Y(S.top)}`;
+    s+=`<path class="ln metal" d="${d}"/>`;
+    /* the tape ends, over the blade */
+    order.forEach(l=>{ if(l.rw<0.3) return; const c=l.x+l.w/2;
+      s+=rect('ln',X(c-l.rw/2),Y(S.tip+.6),X(c+l.rw/2),Y(S.tip-9),fill(TAPES[l.t].col)); });
+    /* side plates and thumb screws */
+    [[-g-Q,-g,-1],[g,g+Q,1]].forEach(([a,e,q])=>{ s+=rect('ln glass',X(a),Y(S.H),X(e),Y(0));
+      [IN,S.ax].forEach(z=>{ const h=q<0?a:e; s+=rect('ln metal',X(h),Y(z+HEAD_R),X(h+q*HEAD_H),Y(z-HEAD_R)); }); });
+    /* the chosen lane, and the overall width */
+    if(chosen&&chosen.w>1) s+=line('pick',X(chosen.x+1),Y(-5),X(chosen.x+chosen.w-1),Y(-5));
+    const w=g+Q+HEAD_H, y=V.fy+22;
+    s+=line('fine',X(-w),y,X(w),y)+line('ln',X(-w),y-4,X(-w),y+4)+line('ln',X(w),y-4,X(w),y+4);
+    s+=`<text x="${X(0)}" y="${y+V.ts+6}" font-size="${V.ts}" text-anchor="middle">${Math.round(2*w)} mm</text>`;
+    return s;
+  }
+  function side(){
+    let s=''; const t=TAPES[live()[sel].t], c=L/2, fx=L-IN, s0=V.s, a=S.ax;
+    s+=line('fine',U(-8),Z(0),U(L+8),Z(0));
+    /* the roll, its core and the sprung plug on the axle */
+    s+=circ('ln',U(c),Z(a),S.r*s0,fill(t.col))+circ('ln',U(c),Z(a),S.core*s0,fill('var(--paper)'));
+    for(let i=0;i<3;i++){ const q=(-90+i*120)*Math.PI/180, o=.42;
+      const pt=(r,an)=>U(c+r*Math.cos(an))+' '+Z(a-r*Math.sin(an));
+      s+=`<path class="ln glass" d="M${pt(5,q-1)}L${pt(S.core,q-o)}A${f1(S.core*s0)} ${f1(S.core*s0)} 0 0 1 ${pt(S.core,q+o)}L${pt(5,q+1)}"/>`; }
+    s+=circ('ln metal',U(c),Z(a),POST*s0);
+    /* tape: off the top of the roll, over the blade, with a short end to grab */
+    const tx=fx+1.6, dx=tx-c, dz=S.tip-a, D=Math.hypot(dx,dz), an=Math.atan2(dz,dx)+Math.acos(Math.min(1,S.r/D));
+    const px=c+S.r*Math.cos(an), pz=a+S.r*Math.sin(an);
+    const path=`M${U(px)} ${Z(pz)}L${U(tx)} ${Z(S.tip+.5)}l${f1(5*s0)} ${f1(8*s0)}`;
+    s+=`<path d="${path}" style="fill:none;stroke:var(--ink);stroke-width:4px;vector-effect:non-scaling-stroke"/><path d="${path}" style="fill:none;stroke:${t.col};stroke-width:2.2px;vector-effect:non-scaling-stroke"/>`;
+    /* base block with its cradle */
+    const hw=Math.sqrt(Math.max(0,S.cr*S.cr-Math.pow(S.cy-BASE_H,2))), R=f1(S.cr*s0);
+    s+=`<path class="ln glass" d="M${U(0)} ${Z(0)}V${Z(BASE_H)}H${U(c-hw)}A${R} ${R} 0 0 0 ${U(c+hw)} ${Z(BASE_H)}H${U(L)}V${Z(0)}Z"/>`;
+    /* plate outline with the axle slot, posts, backer and blade */
+    s+=`<path class="ln" d="M${U(0)} ${Z(0)}V${Z(S.H)}H${U(c-SLOT)}V${Z(a)}A${f1(SLOT*s0)} ${f1(SLOT*s0)} 0 0 0 ${U(c+SLOT)} ${Z(a)}V${Z(S.H)}H${U(L)}V${Z(0)}Z"/>`;
+    s+=rect('ln glass',U(fx-1.375),Z(S.top),U(fx+1.375),Z(S.bb));
+    s+=rect('ln metal',U(fx+.9),Z(S.tip),U(fx+1.6),Z(S.top-19.5));
+    [[IN,IN],[fx,IN],[IN,a],[fx,a]].forEach(([u,z])=>{ s+=circ('ln metal',U(u),Z(z),HEAD_R*s0); });
+    return s;
+  }
+  function draw(){ svg.innerHTML=front()+side(); }
+
+  /* ---------- WORDS AND CONTROLS ---------- */
+  const inch=v=>(Math.round(v/25.4*10)/10).toFixed(1);
+  const btn=(id,k,n)=>`<button data-k="${k}" aria-pressed="false">${n}</button>`;
+  $('sizes').innerHTML=Object.keys(SIZES).map(k=>btn(0,k,k)).join('');
+  $('tapes').innerHTML=Object.keys(TAPES).map(k=>btn(0,k,TAPES[k].n)).join('');
+  function sync(){
+    const p=targets(), a=live(), l=a[sel], T=TAPES[l.t], key=a.map(x=>x.t).join();
+    $('sizes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(SIZES[b.dataset.k].join()===key)));
+    $('tapes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===l.t)));
+    const off=(id,v)=>$(id).setAttribute('aria-disabled',String(v));   // not disabled: that would drop keyboard focus
+    off('add',a.length>=MAX); off('remove',a.length<2); off('prev',sel===0); off('next',sel===a.length-1);
+    $('desc').textContent=`${T.full}, lane ${sel+1} of ${a.length}: ${l.sh} sheets of acrylic, ${l.sh*Q} mm (${inch(l.sh*Q)} in) wide, on a ${T.coreIn} core. `+
+      `The whole frame is ${Math.round(p.W)} x ${L} x ${Math.round(p.H)} mm (${inch(p.W)} x ${inch(L)} x ${inch(p.H)} in).`;
+    postHeight(); wake();
+  }
+  function endDrag(){ drag=null; svg.classList.remove('drag'); }
+  function setSize(k){ endDrag(); const want=SIZES[k].slice(), keep=live();
+    /* lanes that carry over keep their place, so the frame visibly grows or shrinks */
+    const next=want.map(t=>{ const i=keep.findIndex(l=>l.t===t); return i<0?newLane(t):keep.splice(i,1)[0]; });
+    keep.forEach(l=>l.dying=true); const gone=lanes.filter(l=>l.dying);
+    let x=-S.G/2; next.forEach(l=>{ if(!l.w) l.x=x; x=l.x+l.w; });
+    lanes=next.concat(gone); sel=0; sync(); }
+  $('sizes').onclick=e=>{ const k=e.target.dataset.k; if(k) setSize(k); };
+  $('tapes').onclick=e=>{ const k=e.target.dataset.k; if(k){ live()[sel].t=k; sync(); } };
+  $('add').onclick=()=>{ const a=live(); if(a.length>=MAX) return;
+    const t=Object.keys(TAPES).find(k=>!a.some(l=>l.t===k))||'clear', at=a[sel], n=newLane(t);
+    n.x=at.x+at.w; lanes.splice(lanes.indexOf(at)+1,0,n); sel++; sync(); };
+  $('remove').onclick=()=>{ const a=live(); if(a.length<2) return; endDrag(); a[sel].dying=true; sel=Math.min(sel,a.length-2); sync(); };
+  $('prev').onclick=()=>{ if(sel>0){ sel--; sync(); } };
+  $('next').onclick=()=>{ if(sel<live().length-1){ sel++; sync(); } };
+
+  /* ---------- POINTER: tap picks a lane, drag moves it ---------- */
+  function at(e){ const r=svg.getBoundingClientRect(), k=V.W/r.width; return {x:((e.clientX-r.left)*k-V.fx)/V.s, z:(V.fy-(e.clientY-r.top)*k)/V.s}; }
+  function hit(p){ if(p.z<-10||p.z>S.ax+62) return null; return live().find(l=>p.x>=l.x&&p.x<=l.x+l.w&&p.z<=Math.max(S.ax+l.r,S.tip)+4)||null; }
+  svg.addEventListener('pointerdown',e=>{ const p=at(e), l=hit(p); if(!l) return;
+    try{ svg.setPointerCapture(e.pointerId); }catch(_){}
+    sel=live().indexOf(l); drag={l,id:e.pointerId,x0:p.x,off:p.x-l.x,moved:false}; svg.classList.add('drag'); sync(); });
+  svg.addEventListener('pointermove',e=>{
+    if(!drag){ svg.style.cursor=hit(at(e))?'':'default'; return; }
+    if(e.pointerId!==drag.id) return;
+    const p=at(e), l=drag.l; if(!drag.moved&&Math.abs(p.x-drag.x0)<2.5) return; drag.moved=true;
+    const g=S.to.G/2; l.x=Math.max(-g,Math.min(g-l.w,p.x-drag.off));
+    /* past the middle of a neighbour: change places */
+    for(let n=0;n<MAX;n++){ const a=live(), i=a.indexOf(l), nx=a[i+1], pv=a[i-1]; if(i<0) return;
+      if(nx&&l.x+l.w>nx.to.x+nx.to.w/2) swap(l,nx); else if(pv&&l.x<pv.to.x+pv.to.w/2) swap(l,pv); else break; }
+    wake(); });
+  function swap(l,m){ const p1=lanes.indexOf(l), p2=lanes.indexOf(m); lanes[p1]=m; lanes[p2]=l; sel=live().indexOf(l); sync(); }
+  svg.addEventListener('keydown',e=>{ const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0; if(!d) return; e.preventDefault();
+    const a=live(), m=a[sel+d]; if(!m||drag) return; if(e.shiftKey) swap(a[sel],m); else { sel+=d; sync(); } });
+  const drop=e=>{ if(!drag||e.pointerId!==drag.id) return; endDrag(); wake(); };
+  svg.addEventListener('pointerup',drop); svg.addEventListener('pointercancel',drop); svg.addEventListener('lostpointercapture',drop);
+
+  /* ---------- PAGE: height, visibility, fonts, the DRAG / TOUCH TO INTERACT label (js/mech-touch.js) ---------- */
+  function postHeight(){
+    const h=Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height);
+    if(window.parent!==window) window.parent.postMessage({type:'mechHeight',height:h},'*');
+  }
+  function resize(){ layout(); draw(); postHeight(); }
+  window.addEventListener('message',ev=>{ const d=ev.data; if(!d||d.type!=='mechVisible') return; visible=!!d.visible; if(visible) wake(); });
+  document.addEventListener('visibilitychange',()=>{ visible=!document.hidden; if(visible) wake(); });
+  window.addEventListener('resize',resize);
+
+  lanes=SIZES.Desk.map(newLane); layout();
+  targets(); lanes.forEach(l=>Object.assign(l,l.to)); Object.assign(S,S.to);   // first paint at rest, no entrance
+  sync(); draw();
+  if(window.FontFace&&document.fonts){
+    const f=new FontFace('OCR-B Local','url("'+BASE+'fonts/ocr-b.woff2") format("woff2")',{weight:'400',style:'normal'});
+    document.fonts.add(f); f.load().then(postHeight,()=>{});
+  }
+  window.addEventListener('load',postHeight); setTimeout(postHeight,300);
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  const sc=document.createElement('script'); sc.src=BASE+'js/mech-touch.js?v=3'; document.body.appendChild(sc);
+})();
+</script>
+</body>
+</html>

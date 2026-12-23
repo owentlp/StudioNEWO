@@ -24,6 +24,24 @@
    solutions-data.js ?v= in solutions.html.
    ============================================================ */
 const SOLUTIONS = [
+  /* 2026-12-16, PDF replaced 19 Dec (Owen: "use the short copy"): the short version,
+     42 pages, every image kept; its one school mention (a reference "to HUMN 3024")
+     reworded to "at Toronto City Hall". */
+  {
+    id: "toronto-kit",
+    title: "The Toronto Kit",
+    what: "City-built, mixed-income modular homes that step down into the park",
+    type: "Design proposal",
+    year: "2026",
+    summary: "One steel module, seven home types and stepped hills of homes that turn paved City lots beside parks back into green.",
+    abstract: "Toronto's 2020 modular program opened its first homes five months after construction began, then ran 63% over budget on unplanned site work, and built for one group only. The Toronto Kit is a standard building the City designs once, builds on its own land and keeps: about a fifth of the homes subsidized, the rest below market, the surplus funding the next one. Modules join at container-style castings into clusters that build hills, peaking at the street and stepping down to the park, with planted terraces and a public roof on every hill. Designed for three sites, led by Ramsden Park with 106 homes.",
+    credits: "",
+    pdf: "toronto-kit.pdf",
+    pdfMB: "4.0",
+    video: "",
+    image: "toronto-kit.jpg",
+    alt: "Line axonometric of the Toronto Kit at Ramsden Park: three stepped hills of modules with planted terraces and public roofs, stepping down to the park lawn"
+  },
   {
     id: "sonic-touch",
     title: "Sonic Touch",

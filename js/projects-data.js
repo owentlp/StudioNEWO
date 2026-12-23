@@ -127,7 +127,7 @@
 
    PRODUCT CODE (the "code" field, shown as the small L01.1-style tag)
         Format: CATEGORY + product number within that category + ".version"
-          S  = Seating       (NEB is S01, the first seating piece)
+          S  = Seating       (NEB is S01, LOOTS is S02)
           L  = Lighting      (TRAK is L01, HALO is L02, a separate product)
           A  = Accessories
           H  = Appliances    (FLOW, a desk fan; kept distinct from "A" above)
@@ -158,7 +158,7 @@
                       shown in the process scatter. Leave "" to hide.
         drawings   -> optional (8 Dec 2026): the public dimension sheets, { mm:"X_dimensions_mm.pdf",
                       inch:"X_dimensions_in.pdf" }, files in projects/<id>/ (copied from the product's
-                      02_Drawings/Customer). Shown under the tagline as DIMENSION DRAWINGS  MM  IN.
+                      02_Drawings/Customer). Shown in the spec line in place of the size: Dimensions: IN MM (14 Dec 2026).
                       Leave out for none (no dead link).
         downloads  -> optional (6 Dec 2026, BACKLOG B9): files to take away, each
                       { label:"Care guide", file:"x.pdf", note:"PDF, 1 MB" }. Never assembly or build
@@ -238,6 +238,9 @@ const PROJECTS = {
       "gallery-03.jpg": "TRAK lit warm orange against a dark wall, the addressable LED matrix visible as a pixel grid through the frosted glass",
       "gallery-04.jpg": "TRAK lit red beside a white brick wall, the LED matrix pixels legible through the glass diffuser",
       "gallery-05.jpg": "Close detail of TRAK's frosted glass shade lit red, showing the LED matrix pixels and the seam at the cherry base",
+      "gallery-06.jpg": "Render of the TRAK beta lamp lit warm, rows of soft LED points glowing through the frosted glass above a birch plywood base",
+      "gallery-07.jpg": "Render of the TRAK beta lamp unlit in window light, a frosted glass cylinder between a birch plywood base and cap",
+      "gallery-08.jpg": "Close render of TRAK's birch plywood base, showing the layered edges, the grey dial and the USB-C port",
       "hero.jpg": "TRAK presence-sensing LED table lamp lit warm amber in a dark room, its frosted glass cylinder glowing above a cherry base",
       "scatter-01.jpg": "Close view of the addressable RGB LED matrix panel used in TRAK, individual LED packages on a flexible circuit board",
       "scatter-02.webp": "TRAK's breadboard prototype: microcontroller, millimetre-wave radar presence sensor and jumper wires on the workbench",
@@ -246,7 +249,7 @@ const PROJECTS = {
       "scatter-05.webp": "TRAK separated into its three main parts: the frosted glass shade, the turned cherry cap and the LED cylinder on its cherry base",
       "scatter-06.jpg": "TRAK lit low in a dark room, the lamp's ambient glow reflected across the floor"
     },
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg"],
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg", "gallery-06.jpg", "gallery-07.jpg", "gallery-08.jpg"],
     heroVideo: "demo.mp4",
     galleryVideo: "",
     model:     "model.glb",
@@ -256,7 +259,7 @@ const PROJECTS = {
     mechanism: "mechanism.html",
     hiwVideo:  "",
     howItWorks:"A radar module hidden inside the housing **reads where you are**. The firmware maps that position onto a 256-LED matrix behind the frosted glass, so the brightness and the lit column of the cylinder follow you.",
-    howItWorksMore:"Many modern conveniences require pulling out a phone. TRAK avoids this. **One push-button dial** covers dimming, power and the choice of mode. Set it once and let the lamp react to you. A phone interface is in development for those who prefer it; the dial stays the primary control.",
+    howItWorksMore:"Many modern conveniences require pulling out a phone. TRAK avoids this. **One push-button dial** covers dimming, power and the choice of mode. Set it once and let the lamp react to you. A phone interface is in development for those who prefer it; the dial stays the primary control. The photos show the first TRAK, in cherry, 4 in across. The renders, 3D model and dimension drawings show the next version, in birch plywood, 3 1/8 in across.",
     components: [],
     // pinned to the Figma composition: LED macro bleeding OFF the left edge
     // (shift is vw past the window edge), breadboard cut-out lower right.
@@ -355,7 +358,8 @@ const PROJECTS = {
 
   "neb": {
     objects:   true,
-    drawings:  { mm:"NEB_dimensions_mm.pdf", inch:"NEB_dimensions_in.pdf" },   // 8 Dec 2026 (SE01_NEB/02_Drawings/Customer, SE01.2 beta 2 sheets, DRAFT)
+    // 23 Dec 2026 (Owen: "Fix and publish"): sheets off, they show the canvas sling version, not this chair. Back on with a correct sheet:
+    // drawings:  { mm:"NEB_dimensions_mm.pdf", inch:"NEB_dimensions_in.pdf" },   // 8 Dec 2026 (SE01_NEB/02_Drawings/Customer, SE01.2 beta 2 sheets, DRAFT)
     title:     "NEB",
     kind:      "flat-pack lounge chair",
     made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
@@ -379,30 +383,57 @@ const PROJECTS = {
        gallery and process arrays stay as they are. A file with no entry
        here falls back to the project title. */
     alt: {
-      "gallery-01.jpg": "NEB from the side, showing the birch plywood panel pinned onto the tapered hardwood dowel frame",
-      "gallery-02.jpg": "NEB's bare frame: tapered hardwood dowels running between two plywood side panels, held by tension with no glue or brackets",
+      "gallery-01.jpg": "NEB from the side, showing the birch plywood panel fixed onto the hardwood dowel frame",
+      "gallery-02.jpg": "NEB's bare frame: hardwood dowels running between two plywood side panels, held by tension with no glue or brackets",
       "gallery-03.jpg": "A disassembled NEB leaning against a wall outdoors, one plywood panel and the bundle of hardwood dowels ready to flat-pack",
       "gallery-04.jpg": "Detail of NEB's red seat cushion meeting the birch plywood side panel and its row of dowel ends",
-      "gallery-05.jpg": "NEB's dowel frame part-built, seven tapered hardwood dowels standing in the Baltic birch plywood base",
+      "gallery-05.jpg": "NEB's dowel frame part-built, seven hardwood dowels standing in the Baltic birch plywood base",
+      "gallery-11.jpg": "Render of the NEB alpha prototype in low light, sun falling across one birch plywood side panel and its end caps",
+      "gallery-12.jpg": "Render of the NEB alpha prototype from the front, red seat and back cushions held between the two plywood side panels",
+      "gallery-13.jpg": "Render of the NEB alpha prototype in side elevation, the end caps set out across the Baltic birch plywood panel",
+      "gallery-14.jpg": "Render of the NEB alpha prototype from behind at three quarters, the hardwood dowels running between the side panels",
+      "gallery-15.jpg": "Exploded render of the NEB alpha prototype: two plywood side panels, seven shouldered dowels and the two cushions pulled apart",
+      "gallery-16.jpg": "Render of the NEB alpha prototype at three quarters on a pale ground, the red cushions between the birch plywood panels",
+      "gallery-17.jpg": "Render detail of the NEB alpha prototype: two end caps on the side panel, the plywood edge beside the red cushion",
+      "gallery-18.jpg": "Render detail of the NEB alpha prototype: two plywood end caps on the panel face, each held by a flush hex screw",
+      "gallery-21.jpg": "Close-up render of the NEB alpha prototype: hardwood dowels crossing the red back cushion to meet the side panel",
+      "gallery-22.jpg": "Close-up render of the NEB alpha prototype: the plywood panel edge, an end cap and the weave of the red cushion",
+      "gallery-23.jpg": "Close-up render of the NEB alpha prototype: the seam of the red seat cushion above a hardwood dowel",
+      "gallery-24.jpg": "Close-up render of the NEB alpha prototype: two end caps with countersunk hex screws on the birch plywood face",
+      "turntable.mp4": "Rendered turntable of the NEB alpha prototype, one full turn, silent looping clip",
+      "explode.mp4": "Rendered exploded view of the NEB alpha prototype: the cushions lift out, then the side panels come off the dowels; silent looping clip",
       "hero.jpg": "The NEB flat-pack lounge chair assembled, red upholstery between two Baltic birch plywood side panels",
-      "scatter-01.jpg": "NEB's cut parts laid out on the floor: the row of tapered dowels above the Baltic birch plywood panels",
-      "scatter-02.jpg": "NEB's dowel frame part-built, seven tapered hardwood dowels standing in the Baltic birch plywood base",
+      "scatter-01.jpg": "NEB's cut parts laid out on the floor: the row of shouldered dowels and their end caps above the Baltic birch plywood panels",
+      "scatter-02.jpg": "NEB's dowel frame part-built, seven hardwood dowels standing in the Baltic birch plywood base",
       "scatter-03.webp": "The finished NEB lounge chair outdoors, low sun throwing the dowel shadows across the ground",
       "scatter-04.jpg": "A NEB birch plywood side panel lit from the side, its drilled dowel holes catching the light",
-      "scatter-05.jpg": "Technical drawings for NEB: exploded assembly, elevations and tapered dowel dimensions",
+      "scatter-05.jpg": "Technical drawings for NEB: exploded assembly with its seven dowels, and dimensioned elevations",
       "scatter-06.png": "CAD render of the finished NEB flat-pack lounge chair with red cushions and a hardwood frame",
       "scatter-07.png": "CAD elevations of NEB in front, side and exploded views",
       "scatter-08.jpg": "Close detail of Baltic birch plywood, showing the face grain and the sanded edge"
     },
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg"],   // gallery-05 cut 2026-10-02: near duplicate of gallery-02, and the orphan thumbnail
+    /* gallery-05 cut 2026-10-02: near duplicate of gallery-02, and the orphan thumbnail.
+       22 Dec 2026: the alpha render finals follow the July photos (SE01_NEB/03_Renders/Web, copied as they are):
+       gallery-11..18 full shots (01 hero L21, 12 front, 02 side, 05 back 3/4, 10 exploded, 14 cutout, 07 cap, 21 caps),
+       gallery-21..24 close-ups C1..C4. 24 L20 (the alternate hero Owen did not pick) is left out.
+       Same day, Owen: "fewer images in the galleries, maybe 2-3 real 2-3 renders". Now 4 thumbnails, one row: photos
+       gallery-01 (side) and gallery-03 (taken apart, flat-pack), renders gallery-11 (01 hero) and gallery-12 (12 front).
+       No exploded render in the gallery (Owen: "the explode view can be seen in the web model").
+       The picks are a GUESS. 23 Dec: the unused renders, close-ups and explode.mp4 moved out of projects/neb (not published)
+       to _backup_originals/2026-12-22_neb_renders/unused_projects_neb; masters in SE01_NEB/03_Renders. Alts kept below for swaps.
+       HERO: the photo stays (Owen 5 Dec: the page keeps Prototype 01 with its photos; GUESS for him to confirm).
+       To make render 01 the hero, replace the array on the next line with the one on the line after it (no "gallery" label
+       there on purpose: tools/make-project-pages.py reads the first such label, comments included). */
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-03.jpg", "gallery-11.jpg", "gallery-12.jpg"],
+ // render 01 as hero:   ["gallery-11.jpg", "hero.jpg", "gallery-01.jpg", "gallery-03.jpg", "gallery-12.jpg"],
     heroVideo: "",
-    galleryVideo: "",
+    galleryVideo: "",                   // 23 Dec 2026: turntable.mp4 taken off (Owen: "remove the rotating shot"); file in _backup_originals/2026-12-23_neb_turntable_off
     model:     "",
-    modelRender: "",
+    modelRender: "modelrender.glb",     // 22 Dec 2026: from SE01_NEB/03_Renders/Web/model.glb (alpha, floats, explode)
     modelV2:   "",
     mechanism: "",
-    hiwVideo:  "",
-    howItWorks:"Two Baltic birch plywood side panels lock onto seven tapered hardwood dowels. Hex screws pull the panels onto the tapers and clamp the frame under tension, so it needs no glue and no hidden brackets.",
+    hiwVideo:  "",                      // 22 Dec 2026: explode.mp4 taken off (Owen: the 3D model shows the explode); file in _backup_originals (see gallery note)
+    howItWorks:"Two Baltic birch plywood side panels lock onto seven shouldered hardwood dowels. Hex screws pull the panels against the shoulders and clamp the frame under tension, so it needs no glue and no hidden brackets.",
     howItWorksMore:"A low-back lounge chair for a living room, patio or office. The same two panels and seven dowels can be cut in other plywood and hardwood grades, so one design covers a range of prices.",
     components: [],
     process:   [
@@ -421,7 +452,7 @@ const PROJECTS = {
     ],
     processNotes:[],
     processText:"The challenge was a flat-pack that does not feel like one. The answer was getting the tension across the dowels right.",
-    processMore:"The frame relies on seven dowels, each tapered from 1.25 in to 1 in. Getting that tolerance took several rounds on a table saw jig before the final parts were cut on the CNC. The tension-clamped frame shows a flat-pack chair can be built to last.",
+    processMore:"The frame relies on seven dowels, each stepped down from 1.25 in to 1 in at its ends. Getting that tolerance took several rounds on a table saw jig before the final parts were cut on the CNC. The tension-clamped frame shows a flat-pack chair can be built to last.",
     processBottomMore:"",
     processVideo: "",
     v2:        "V2 replaces the seven dowels with three and a canvas sling, cutting weight, cost and assembly time.",
@@ -562,10 +593,133 @@ const PROJECTS = {
     v2:        "Next is a custom PCB that puts the electronics and coil on one plane, and a base machined from a solid block of aluminum that doubles as a Faraday cage, because the high-frequency circuit interferes with everything near it.",
     v2More:    "",
     v2Video:   ""
+  },
+
+  /* LOOTS (live entry since 22 Dec 2026): built in 2025, 3D model from SE02_LOOTS/01_CAD (22 Dec 2026). No mechanism or video,
+     so those sections are left out. Its instructions PDF is never linked (no build instructions on the site). */
+  "loots": {
+    objects:   true,
+    title:     "LOOTS",
+    kind:      "collapsible stool",
+    made:      true,                   // 8 Dec 2026: built in 2025, so it keeps Availability (opt-in)
+    status:    "Built",
+    availability: "",                 // copy.txt has no AVAILABILITY line
+    exhibited: "Design for Disassembly, 2025",   // shortened 7 Dec to fit a phone (full: Design for Disassembly Exhibition, April 2025)
+    code:      "S02.1",
+    date:      "2025",
+    teaser:    "A stool that unscrews back into lumber.",
+    summary:   "Most furniture is built to go together once. LOOTS is built to come apart. The stool uses two sizes of dimensional lumber, five different parts and straight cuts only, so it can be made with basic tools. It collapses into a top and two sides for storage or transport, and every part unscrews back to its original cut length to be used again.",
+    summaryMore:"",
+    materials: "Pine, steel screws",
+    lifecycle: "Solid wood and steel screws, nothing else. Every part goes back to usable lumber when the stool is done.",
+    designTags:[],
+    size:      "17.5 x 12.75 x 18 in (445 x 324 x 457 mm)",
+    price:     "",
+    variants:  [],
+    alt: {
+      "hero.jpg": "The LOOTS stool in stained pine, seen from the front against a grey backdrop",
+      "gallery-02.jpg": "The LOOTS stool from a three-quarter view, showing the rails at the ends of the top",
+      "gallery-06.jpg": "Two drawings of the LOOTS stool side by side: assembled, and with the top lifted off its two sides",
+      "gallery-11.jpg": "Render of the LOOTS stool in stained pine at three quarters, low sun crossing the wall and floor behind it",
+      "gallery-12.jpg": "Exploded render of the LOOTS stool: four rails, the top panel, two side panels, four legs and the steel screws pulled apart",
+      "gallery-13.jpg": "Render detail of the LOOTS stool: a corner where a leg meets two rails, with countersunk screw heads and dark end grain",
+      "gallery-14.jpg": "Render of the LOOTS stool from the front, level with the floor, open between its two sides",
+      "gallery-15.jpg": "Close-up render of the LOOTS stool top: the panel sitting flush inside its rails, a leg end showing at the corner",
+      "scatter-02.jpg": "A small laser-cut model of the stool on a cutting mat, the parts list pencilled on its top",
+      "gallery-05.jpg": "Four short 1x3 parts laid out on the bench, pre-drilled and unfinished",
+      "scatter-03.jpg": "One side of the stool on the bench: a 1x12 panel screwed between two 1x3 legs",
+      "scatter-01.jpg": "Inside the unfinished stool, upside down: the top panel seated between the two sides"
+    },
+    gallery:   ["hero.jpg", "gallery-02.jpg", "gallery-06.jpg", "gallery-11.jpg", "gallery-15.jpg"],   // Owen 22 Dec 2026: only the first two photos after the hero, then renders 01 and 07 (SE02_LOOTS/03_Renders/Web); no exploded render (gallery-12), the 3D model shows it. Keep at 4 thumbnails: the 3D model sits over a second row. Renders 21 (gallery-13), 12 (gallery-14) and the exploded gallery-12 moved 23 Dec to _backup_originals/2026-12-23_loots_unused_renders (not published; masters in SE02_LOOTS/03_Renders)
+    heroVideo: "",
+    galleryVideo: "",
+    model:     "",
+    modelRender: "modelrender.glb",     // 22 Dec 2026: from SE02_LOOTS/01_CAD/LOOTS_final.step
+    modelUSDZ: "",
+    modelV2:   "",
+    mechanism: "",                    // MISSING: no mechanism graphic
+    hiwVideo:  "",
+    howItWorks:"Wood screws are the only fasteners. No glue, no brackets. Back the screws out and the stool is flat stock again.",
+    howItWorksMore:"The parts align against each other and a flat surface, so no jig or clamps are needed. Every hole is pre-drilled to 1/8 in to keep the wood from splitting. The short edge of the top panel is sanded for a snug fit between the rails and sides, and the screws pull the joint tight.",
+    components: [],
+    process:   [
+      { src:"scatter-02.jpg", col:"1 / 7",  ar:"4/3", mt:0, cap:"Laser-cut model" },
+      { src:"gallery-05.jpg", col:"7 / 13", ar:"4/3", mt:0, cap:"Cut parts" },
+      { src:"scatter-03.jpg", col:"1 / 7",  ar:"4/3", mt:0, cap:"One side" },
+      { src:"scatter-01.jpg", col:"7 / 13", ar:"4/3", mt:0, cap:"Top and sides" }
+    ],
+    processNotes:[],
+    processText:"The brief was design for disassembly. The goal was to keep lumber types and cuts to a minimum while still making a stool that collapses.",
+    processMore:"The design came down to two lumber sizes, 1x3 and 1x12, and five parts, all cut square. The top is a 1x12 panel framed by 1x3 rails; each side is a 1x12 panel between two 1x3 legs. The result is sturdy, light and quick to line up. The open problem is offcut waste: a few feet of material is left over from each stool. A removable shelf made from the offcuts is the next step.",
+    processBottomMore:"",
+    processVideo: "",
+    v2:        "",
+    v2More:    "",
+    v2Video:   ""
+  },
+
+  /* TAPE (live entry since 23 Dec 2026, Owen: "Switch it on"): rev J, all pictures are renders until the unit is built.
+     Owed: photos, video, show name. Source AC02_TAPE. */
+  "tape": {
+    objects:   true,
+    title:     "TAPE",
+    made:      false,                  // rev J not built yet: no Availability section
+    kind:      "modular tape dispenser",
+    status:    "Alpha prototype",
+    availability: "",
+    exhibited: "",
+    code:      "AC02.1",
+    date:      "2026",
+    teaser:    "Exactly as wide as the tapes you use.",
+    summary:   "Most desks end up with one dispenser for each kind of tape. TAPE holds all of them in one frame. Every roll gets its own lane, a solid block of stacked acrylic, and the lanes bolt together between two clear side plates. Add a tape, add a lane.",
+    summaryMore:"",
+    materials: "Cast acrylic, Aluminum, Steel",
+    lifecycle: "Cast acrylic, aluminum posts and a steel blade. The frame comes apart with thumb screws and a hex key, so a cracked plate, or a worn blade and its backer, can be replaced alone.",
+    designTags:[],
+    size:      "5.6 x 7.6 x 5.1 in (142 x 193 x 130 mm)",   // Desk frame
+    price:     "",
+    variants:  [],
+    alt: {
+      "hero.jpg":       "TAPE render: the three-lane desk frame in clear acrylic with office, packing and painter's tape, in window sunlight",
+      "gallery-01.jpg": "TAPE render from the front: three rolls side by side between two clear side plates",
+      "gallery-02.jpg": "TAPE render, close view of the toothed steel blade on its clear backer",
+      "gallery-03.jpg": "TAPE render, close view of the axle end in its slot and the plug inside the roll",
+      "gallery-04.jpg": "TAPE render of the three sizes together: Office, Desk and Shop",
+      "gallery-05.jpg": "TAPE exploded render: side plates, stacked acrylic base, posts, thumb screws, blade and backer apart, with the three rolls lifted off on their axle",
+      "gallery-06.jpg": "TAPE render on white: the three-lane desk frame with office, packing and painter's tape",
+      "scatter-01.jpg": "Side profile study of the dispenser on a longer frame, the finger room between each roll and the blade dimensioned in red",
+      "scatter-02.jpg": "Laser layout of the desk frame: side plates, stacked base sheets, plugs and spacers nested on one acrylic sheet"
+    },
+    gallery:   ["hero.jpg","gallery-01.jpg","gallery-02.jpg","gallery-03.jpg","gallery-04.jpg","gallery-05.jpg","gallery-06.jpg"],   // 22 Dec 2026: render finals, AC02_TAPE/03_Renders/Web (01 hero, 03 front, 04 blade, 05 axle end, 09 three sizes, 07 exploded, 08 cutout). OWED: photos of the built unit
+    heroVideo: "",
+    galleryVideo: "",
+    model:     "",
+    modelRender: "model-office.glb",  // the first of modelVersions (the one that opens)
+    modelVersions: [                  // 23 Dec 2026 (Owen: scroll through the three sizes, the single roll first). AC02_TAPE/03_Renders/Web, Draco, baked light, "explode" in 2 stages
+      { id:"office", name:"Office, 1 roll",  file:"model-office.glb" },
+      { id:"desk",   name:"Desk, 3 rolls",   file:"modelrender.glb" },
+      { id:"shop",   name:"Shop, 4 rolls",   file:"model-shop.glb" }
+    ],
+    modelUSDZ: "",
+    modelV2:   "",
+    mechanism: "mechanism.html",      // AC02_TAPE/06_Graphics/mechanism.html: the tape picker
+    hiwVideo:  "",
+    howItWorks:"Lanes join at five aluminum posts, end to end, and ten thumb screws close the plates. The axle is made from the same posts. It drops into a slot in each plate and lifts out with the rolls still on it.",
+    howItWorksMore:"A toothed steel edge runs across every lane. It sits on a ledge in an acrylic backer that rests on the front post, so the force of tearing goes into the frame and not into the glue. Sprung acrylic plugs grip the inside of each cardboard core, from office tape on a 1 in core to duct tape on a 3 in core. A new lane needs a longer backer and blade; the plates, posts and blocks carry over.",
+    components: [],
+    process:   [ { src:"scatter-01.jpg", col:"1 / 7", mt:0, cap:"Side profile study" }, { src:"scatter-02.jpg", col:"8 / 13", mt:70, cap:"Laser layout, Desk frame" } ],
+    processNotes:[],
+    processText:"An early desk frame left about 15 mm (0.6 in) between the largest roll and the blade, too little to get a thumb in. The current frame is 28 mm (1.1 in) longer, and the same roll now leaves 31 mm (1.2 in).",
+    processMore:"Early posts were inch sizes, trimmed on a lathe to match the acrylic. The current version is metric: a lane is a whole number of 6 mm sheets, and its posts are bought to add up to the same length, so nothing has to be trimmed. Laser cutting leaves a slight taper, so test coupons were cut to size every hole, slot and plug before the full sheets. The plugs are cut up to 1 mm (0.04 in) larger than the core and flex to fit.",
+    processBottomMore:"",
+    processVideo: "",
+    v2:        "A serrated blade cut from stainless steel, and washable pads sized to each lane.",
+    v2More:    "",
+    v2Video:   ""
   }
 
 };
 
 /* THE ORDER OF THE PROJECTS (19 Nov 2026): the home page's order. The foot of a project page shows the
    one after it, round again from the last to the first (js/project.js "NEXT PROJECT"). */
-const PROJECT_ORDER = ["trak", "neb", "omni", "halo", "flow"];
+const PROJECT_ORDER = ["trak", "neb", "omni", "halo", "flow", "loots", "tape"];

@@ -2,67 +2,79 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://studionewo.com/</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src 29eb8299eb7f -->
+    <lastmod>2026-12-23</lastmod> <!-- src c61797700b23 -->
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://studionewo.com/about.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src 4f499364bc67 -->
+    <lastmod>2026-12-23</lastmod> <!-- src 3b671b7dfa69 -->
     <changefreq>yearly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://studionewo.com/solutions.html</loc>
-    <lastmod>2026-12-08</lastmod> <!-- src 066f9c2b3f05 -->
+    <lastmod>2026-12-19</lastmod> <!-- src 4102e966e261 -->
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://studionewo.com/all-projects.html</loc>
-    <lastmod>2026-12-08</lastmod> <!-- src ac123b47ecc8 -->
+    <lastmod>2026-12-23</lastmod> <!-- src 870ae515664e -->
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://studionewo.com/materials.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src 66151932eafb -->
+    <lastmod>2026-12-23</lastmod> <!-- src 99d6e68b0952 -->
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://studionewo.com/contact.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src cee3a3abefa9 -->
+    <lastmod>2026-12-23</lastmod> <!-- src 94da74581c41 -->
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://studionewo.com/trak.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src 963343fa84db -->
+    <lastmod>2026-12-23</lastmod> <!-- src ca5f043cbf32 -->
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://studionewo.com/halo.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src ea3738d2b062 -->
+    <lastmod>2026-12-23</lastmod> <!-- src 9c9a11626c65 -->
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://studionewo.com/omni.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src 7f9f2e4cf9b5 -->
+    <lastmod>2026-12-23</lastmod> <!-- src 33ec2333acb4 -->
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://studionewo.com/flow.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src 71ee1e7a55e8 -->
+    <lastmod>2026-12-23</lastmod> <!-- src 9230a17e9982 -->
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://studionewo.com/neb.html</loc>
-    <lastmod>2026-12-11</lastmod> <!-- src f9aa3db295bf -->
+    <lastmod>2026-12-23</lastmod> <!-- src 92408d204368 -->
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://studionewo.com/loots.html</loc>
+    <lastmod>2026-12-23</lastmod> <!-- src 253dd2c09624 -->
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://studionewo.com/tape.html</loc>
+    <lastmod>2026-12-23</lastmod> <!-- src b397fa16d528 -->
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
