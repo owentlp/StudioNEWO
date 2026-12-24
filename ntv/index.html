@@ -326,7 +326,7 @@ const SUBS = {}, SUB = {};      // SUBS: a category's groups, from the line-up (
 let surfSub = '';             // and the one he picked the playing channel from
 const G = { cache: {} };      // what each channel has on now: {cells: [{s, d, t, x, id, f}], series}
 const ST = [], BASE = {};     // ST: the levels opened over the channel list, newest last. A level: {title, kind, rows, i (cursor), y (scrolled), c}
-let carryRows = [];           // shows left part way, newest first: {c, t, left}
+let carryRows = [];           // CONTINUE: what he left part way, and the episode after one he finished, newest first (loadCarry): {c, t, left, k, at, go, again}
 const HOMECAT = () => cats[0] || '';
 const level = () => ST[ST.length - 1] || (BASE[cat] ||= { kind: 'chans', title: cat, i: 0, y: 0, rows: [] });
 const nameOf = c => c.name.replace(/\s*\(ad-free\)$/i, '');
@@ -352,7 +352,7 @@ function setMenu(d) {
   const have = new Set(all.map(c => c.cat)), order = (d.order || []).filter(Boolean);
   cats = ['For You', ...order.filter(c => have.has(c) && c !== 'For You')];
   homeNames = (d.home?.length ? d.home : homeNames || []).filter(n => all.some(c => c.name === n)); if (!homeNames.length) homeNames = forYou();
-  for (const c of cats) { const s = new Set(all.filter(x => x.cat === c).map(x => x.sub)), o = (d.sub_order?.[c] || []).filter(x => x && s.has(x)); SUBS[c] = c !== cats[0] && o.length > 1 ? o : []; if (!SUBS[c].includes(SUB[c])) SUB[c] = '' }
+  for (const c of cats) { const s = new Set(all.filter(x => x.cat === c).map(x => x.sub)), o = (d.sub_order?.[c] || []).filter(x => x && s.has(x)); SUBS[c] = c === cats[0] ? carryGroup() : o.length > 1 ? o : []; if (!SUBS[c].includes(SUB[c])) SUB[c] = '' }
   if (!cats.includes(cat)) cat = surf = cats[0];
 }
 function chansOf(k, sub = '') {  // a category's channels, in the line-up's order (best first)
@@ -374,9 +374,16 @@ function nowText(c) {
   return q ? same(cellText(q), c) ? c.items > 1 ? c.items + (G.cache[c.name]?.series ? ' EPISODES, IN ORDER' : ' TITLES') : '' : cellText(q) : c.mix ? 'PICKED FOR YOU' : c.saved ? 'WHAT YOU LIKED' : c.lib ? 'YOUR FILES' : c.yt ? 'YOUTUBE' : G.cache[c.name] ? '' : '...';
 }
 const canOpen = c => c.kind !== 'live' && !c.mix;
-function chanRow(c, over) {
-  return { c, over: !!over, t: over?.t || nameOf(c), get now() { return over ? 'GO ON, ' + over.left + ' / ' + nameOf(c) : nowText(c) }, cur: !!cur && cur.name === c.name,
-    go: () => tune(c, over ? { carry: true } : {}), open: canOpen(c) ? () => openShow(c) : null };
+function chanRow(c, over) {  // over: a row of CONTINUE, the channel's name and what goes on
+  return { c, over: !!over, t: nameOf(c), get now() { return over ? 'GO ON: ' + neat(over.t) + ' / ' + over.left : nowText(c) }, cur: !!cur && cur.name === c.name && !over,
+    go: () => over ? over.go() : tune(c, {}), open: over ? () => openCarry(over) : canOpen(c) ? () => openShow(c) : null };
+}
+// CONTINUE (Owen, 23 Dec 2026): the two newest over the For You list, all of them in its own group; the arrow of a row opens what can be done with it
+const carryGroup = () => carryRows.length ? ['Continue'] : [], notOn = x => !cur || !curItem || cur.name !== x.c.name || (!x.next && curItem.ident !== x.ident);
+function openCarry(x) {
+  push({ title: neat(x.t), kind: 'opts', rows: [{ t: x.next ? 'PLAY THE NEXT ONE' : 'GO ON', note: x.next ? '' : x.left, go: x.go }, ...(x.again ? [{ t: 'FROM THE START', go: x.again }] : []),
+    ...(canOpen(x.c) ? [{ t: 'ALL OF ' + nameOf(x.c), go: () => openShow(x.c), open: () => openShow(x.c) }] : []),
+    { t: 'TAKE IT OFF THIS LIST', dim: true, go: () => { const g = store.get('gone', {}), now = Date.now() / 1000; for (const k in g) if (now - g[k] > 130 * DAY) delete g[k]; g[x.k] = x.at; store.set('gone', g); ST.pop(); lsOf = null; loadCarry() } }] });
 }
 function tune(c, how) { surf = cat; surfSub = SUB[cat] || ''; play(c, how); toLive() }
 
@@ -418,16 +425,18 @@ function pickGroup(i) {  // a group of the open category
 }
 
 function rowsOf(L) {
+  if (L.kind === 'card') return L.rows = cardRows(L);
   if (L.kind !== 'chans') return L.rows;
   const r = chansOf(L.title, SUB[L.title]).map(c => chanRow(c));
-  return L.rows = L.title === HOMECAT() ? carryRows.filter(x => !cur || x.c.name !== cur.name).slice(0, 1).map(x => chanRow(x.c, x)).concat(r) : r;
+  if (L.title !== HOMECAT()) return L.rows = r;
+  const go = carryRows.filter(notOn).map(x => chanRow(x.c, x)); return L.rows = SUB[L.title] ? go : go.slice(0, 2).concat(r);
 }
 // ---- the next 2 hours (Owen, 14 Dec 2026): the hours along the top, each channel's shows as blocks as long as they run ----
 const SPAN = 7200, STEP = 30, nowQ = () => Math.floor(Date.now() / 1000 / STEP) * STEP, gridQ = () => Math.floor(Date.now() / 18e5) * 1800;  // gridQ: the table starts at the half hour, as a printed guide does, so what is on now has room for its name
 //  // STEP: the table moves on every half minute, not at every draw
 const hm = t => { const d = new Date(t * 1000); return (d.getHours() + 11) % 12 + 1 + ':' + String(d.getMinutes()).padStart(2, '0') };
 function nameW(rows, w) {  // the names' column: as wide as the longest name, within reason
-  if (TWO) return 0; const most = w * (w < RH * 70 ? .53 : SC.big ? .42 : .36); let a = w * .14; for (const r of rows) if (!r.over) a = Math.max(a, tw(shortName(r)) + 3 * ph + 1); return Math.round(Math.min(a, most));
+  if (TWO) return 0; const most = w * (w < RH * 70 ? .53 : SC.big ? .42 : .36); let a = w * .14; for (const r of rows) a = Math.max(a, tw(shortName(r)) + 3 * ph + 1); return Math.round(Math.min(a, most));
 }
 function blocksOf(r, w) {  // [{x, w, t, parts: [{x, w, id, f, g}]}] over w: the show on now from the left edge, then what follows
   const c = r.c, N = nowQ(), T0 = gridQ(), all1 = [{ x: 0, w, t: r.now }]; if (r.over || c.kind === 'live') return all1;
@@ -473,7 +482,7 @@ const SHORT = { 'Saved Reels': 'Saved', 'Famous Films: 30s to 60s': '30s to 60s 
   'Star Trek: The Next Generation': 'Star Trek TNG', 'Life & Legend of Wyatt Earp': 'Wyatt Earp', 'The Beverly Hillbillies': 'Beverly Hillbillies', 'Little House on the Prairie': 'Little House', 'Wanted: Dead or Alive': 'Wanted Dead or Alive', 'The Carol Burnett Show': 'Carol Burnett',
   'Pluto TV Classic TV Families': 'Pluto TV Families', 'Pluto TV Classic TV Variety': 'Pluto TV Variety', 'Pluto TV Classic TV Crime Drama': 'Pluto TV Crime' };
 const shortOf = c => / \(live\)$/i.test(c.name) ? shortOf({ ...c, name: c.name.replace(/ \(live\)$/i, '') }) + ' Live' : c.short || SHORT[nameOf(c)] || (n => n.length > 20 && n.includes(':') ? n.split(':')[0] : n)(nameOf(c).replace(/\s*\([^)]*\)$/, ''));
-const shortName = r => r.over ? r.t : shortOf(r.c);
+const shortName = r => shortOf(r.c);
 function chanCells(r, w, h, lit, blk = 0, c0 = nameW([r], w)) {  // w: up to the arrow. The name, then the shows; lit: the name and the show the pointer is on
   const l = RH * 1.5, y0 = TWO ? (h - l * 2) / 2 : 0, y = TWO ? y0 + l : 0, bh = TWO ? l : h, B = blocksOf(r, w - c0), fill = (x, y, w, h) => fillIn(x, y, w, h); let s = '';
   if (lit) s += TWO ? fill(0, 0, w, blk || B.length > 1 ? y : h) : fill(0, 0, c0, h);
@@ -494,10 +503,11 @@ function rowDraw(L, r, w, h, lit, arrow, end) {  // end: the last row in sight d
   if (a) s += (arrow ? fillIn(W0, 0, a, h) : '') + line(W0, 0, W0, h) + TX(W0, 0, a, h, '→', { hole: arrow });
   return s;
 }
+const listW = L => L.kind === 'chans' || TOUCH ? W : Math.min(W, Math.round(Math.max(W * .52, RH * 54)));
 const inputKind = k => k === 'find' || k === 'add';
 function table(y0, y1) {  // the line above the list (BACK, or the box to type in), then the list
   const L = level(), rows = rowsOf(L); let rh = SC.big && L.kind !== 'chans' ? Math.round(RH * 1.75) : CH, y = y0, s = '';
-  const w = L.kind === 'chans' || TOUCH ? W : Math.min(W, Math.round(Math.max(W * .52, RH * 54))); pen();
+  const w = listW(L); pen();
   if (inputKind(L.kind)) {
     const bw = AW + ph; s += line(0, 0, w, 0) + TX(0, 0, bw, rh, '←') + line(bw, 0, bw, rh) + (FIND.value ? '' : TX(bw + ph + adv * 1.4, 0, w - bw - 3 * ph - adv, rh, L.hint, { al: 'l', c: 'd' }));
     const shown = up(FIND.value), n = Math.floor((w - bw - 2 * ph) / adv) - 2; s += LT(bw + ph, (rh + RH) / 2, (shown.length > n ? shown.slice(-n) : shown) + (Date.now() % 1000 < 500 || document.activeElement !== FIND ? '_' : ''));
@@ -505,11 +515,12 @@ function table(y0, y1) {  // the line above the list (BACK, or the box to type i
     Object.assign(FIND.style, { left: OX + bw + 'px', top: OY + y + 'px', width: w - bw + 'px', height: rh + 'px' }); y += rh;
   } else if (ST.length) {
     const t = ST.map(l => l.title).filter(Boolean), n = L.count || (L.kind === 'eps' && rows.length > 1 ? rows.length + (isSeries(L.c) || ST.length > 1 ? ' EPISODES' : ' TITLES') : ''), lit = hov === 'back', nw = n ? tw(n) + ph : 0;
+    while (t.length > 1 && tw(t.join(' / ')) > w - AW - 3 * ph - nw) t.shift();  // too long a trail: the last names are the ones that matter
     if (lit) fillIn(0, 0, w, rh); s += line(0, 0, w, 0) + TX(0, 0, AW, rh, '←', { hole: lit }) + TX(AW + ph, 0, w - AW - 2 * ph - nw, rh, t.join(' / '), { al: 'l', hole: lit }) + TX(w - nw, 0, nw - ph, rh, n, { al: 'r', c: 'd', hole: lit });
     hits.push({ x: 0, y, w, h: rh, id: 'back' }); acts.back = back; y += rh;
   }
   const c0 = L.kind === 'chans' ? nameW(rows, w - AW) : 0; if (L.kind === 'chans' && rows.length) { const hh = SC.big ? Math.round(RH * 1.75) : rh; s += hours(w, c0, y - y0, hh); y += hh; if (TWO && !TOUCH) rh = Math.round(RH * 3.1) }
-  const room = Math.max(1, Math.floor((y1 - y) / rh)), most = L.kind === 'keys' ? 8 : 5, vis = Math.min(rows.length, room, most), h0 = y - y0, e = Math.round(RH * .6);  // e: room over and under the rows for their light, where the list fades out
+  const room = Math.max(1, Math.floor((y1 - y) / rh)), most = L.kind === 'keys' || L.kind === 'card' ? 8 : 5, vis = Math.min(rows.length, room, most), h0 = y - y0, e = Math.round(RH * .6);  // e: room over and under the rows for their light, where the list fades out
   if (!rows.length) { s += line(0, h0, w, h0) + `<path d="M0 0V${fx(h0 + rh)}H${fx(w)}V0"/>` + TX(ph, h0, w - 2 * ph, rh, L.busy ? 'LOADING' : L.empty || building || 'NOTHING HERE', { al: 'l' }) }
   else s += line(0, 0, 0, h0 + vis * rh) + line(w, 0, w, h0 + vis * rh);
   LG = { L, rows, w, rh, vis, y, e, c0 }; LS.hidden = !rows.length; const hh = h0 + Math.max(1, vis) * rh;
@@ -583,7 +594,7 @@ function padCells() {
   return [['GUIDE', go(() => pickCat(cat))], ['SEARCH', go(openFind)], ['HISTORY', go(openHist)], ['SAVED', go(openSaved)],
     ['ADD', go(openAdd)], ['NEXT', go(() => { draw(); skip() }), d(rec)], ['✓', stay(() => vote(1)), vl || d(canVote())], ['⊘', stay(() => vote(-1)), nl || d(canVote())],
     [capName(), stay(ccToggle)], [soundOff() ? 'MUTED' : 'SOUND', stay(soundToggle)], ['CLIP', go(() => { draw(); clipPress() }), d(canClip())], ['FULL', go(() => { draw(); fullscreen() })],
-    [crop.mode === 'fill' ? 'FILL' : 'FIT', stay(cropCycle), d(emb.hidden)], ['LOOK', () => look(SC.i + 1, true)], [TOUCH ? 'HELP' : 'KEYS', go(openKeys)]];
+    [crop.mode === 'fill' ? 'FILL' : 'FIT', stay(cropCycle), d(emb.hidden)], ['ABOUT', go(openAbout), d(!!curItem && (!!(ABOUT[curItem.ident] || ABOUT[curItem.listed]) || (!!cur?.d && !Array.isArray(CARDED[cur.d]))))], ['LOOK', () => look(SC.i + 1, true)], [TOUCH ? 'HELP' : 'KEYS', go(openKeys)]];
 }
 function pad(y1) {  // the menu: four across, or eight on a phone held sideways. Returns its top
   const list = padCells(), n = TOUCH && !UP ? 8 : 4, w = UP ? (W - 2 * MG) / 4 : Math.min((W - 2 * MG) / n, tw('HISTORY') + (TOUCH ? 4 : 3) * ph), rows = Math.ceil(list.length / n), x = W - MG - n * w, y = y1 - rows * CH; let s = '';
@@ -752,13 +763,24 @@ async function openShow(c, at) {  // at: go on down to the episode that is playi
   L.busy = false; if (!ST.includes(L)) return;
   if (!items) { L.empty = 'LIST NOT AVAILABLE'; return draw() }
   if (curItem && cur === c && !items.some(x => x.ident === curItem.ident)) curItem.listed = items.find(x => bare(x.title) === bare(curItem.title))?.ident;
-  const rowOf = x => ({ t: x.title, note: [(x.parts || 1) > 1 ? x.parts + ' EPISODES' : x.seen ? 'SEEN' : x.mins ? x.mins + ' MIN' : '', x.ns ? 'NO ENGLISH' : ''].filter(Boolean).join(', '), dim: !!x.seen && (x.parts || 1) <= 1, cur: isCur(c, x.ident), go: () => openItem(c, x), open: (x.parts || 1) > 1 ? () => openItem(c, x) : null });
-  Object.assign(L, isSeries(c) ? bySeason(L.title, c, items, x => x.title, rowOf, x => isCur(c, x.ident)) : { kind: 'eps', rows: items.map(rowOf), i: items.findIndex(x => isCur(c, x.ident)) });
+  const rowOf = x => ({ t: x.title, note: [(x.parts || 1) > 1 ? x.parts + ' EPISODES' : x.seen ? 'SEEN' : x.mins ? x.mins + ' MIN' : '', x.ns ? 'NO ENGLISH' : ''].filter(Boolean).join(', '), dim: !!x.seen && (x.parts || 1) <= 1, cur: isCur(c, x.ident), go: () => openItem(c, x), open: (x.parts || 1) > 1 ? () => openItem(c, x) : ABOUT[x.ident] ? () => openCard(c, x) : null });
+  Object.assign(L, isSeries(c) ? bySeason(L.title, c, items, x => x.title, rowOf, x => isCur(c, x.ident)) : { kind: 'eps', count: items.length > 1 ? items.length + ' TITLES' : '', rows: items.map(rowOf), i: items.findIndex(x => isCur(c, x.ident)) });
   L.i = Math.max(0, L.i); L.see = L.mid = true; draw();
   if (!at || !curItem) return;
   if (L.kind === 'seasons' && L.rows[L.i]?.cur) L.rows[L.i].go();
   const x = items.find(x => isCur(c, x.ident)); if (x && (x.parts > 1 || curItem.parts > 1)) openItem(c, x, true);
 }
+// The card of a film (Owen, 23 Dec 2026): year, director, why it is worth watching, then what can be done with it. The arrow of its row, key I, or ABOUT in the menu
+function openCard(c, x) { const a = ABOUT[x.ident]; if (a) push({ title: neat(a.t), kind: 'card', c, x, a, rows: [] }) }
+function cardRows(L) {  // the words are broken to the width of the list, so nothing is cut off
+  const { c, x, a } = L, w = listW(L) - 3 * ph, lines = [], more = a.by.split(' & ').map(n => all.find(k => k.cat === 'Collections' && k.name === n)).filter(k => k && k !== c), on = isCur(c, x.ident);
+  for (const p of up(a.line).split(' ')) { const l = lines.length ? lines[lines.length - 1] + ' ' + p : ''; if (l && tw(l) <= w) lines[lines.length - 1] = l; else lines.push(p) }
+  const info = [[a.y, a.by === '-' ? '' : a.by, a.m && a.m + ' MIN'].filter(Boolean).join(' / '), ...lines].map(t => ({ t, raw: true, dim: true }));
+  if (!L.met) { L.met = true; L.i = info.length }  // the cursor starts on PLAY IT, under the words
+  return [...info, { t: on ? 'BACK TO THE FILM' : 'PLAY IT', go: () => on ? toLive() : playPicked(c, x.ident, x.file || '') }, ...more.map(k => ({ t: 'MORE BY ' + k.name, go: () => openShow(k), open: () => openShow(k) }))];
+}
+const CARDED = {};  // channel -> its items, once ABOUT has looked at them
+const openAbout = async () => { const c0 = cur, i0 = curItem; if (c0?.d && !CARDED[c0.d]) { try { CARDED[c0.d] = await listOf(c0) } catch {} if (cur !== c0 || curItem !== i0) return; if (!ABOUT[i0?.ident] && !ABOUT[i0?.listed]) { const y = (CARDED[c0.d] || []).find(y => i0 && bare(y.t) === bare(i0.title)); if (y) i0.listed = y.i } } const x = curItem && { ident: ABOUT[curItem.ident] ? curItem.ident : curItem.listed, file: curItem.file }; if (cur && x && ABOUT[x.ident]) { openRoot({ title: neat(ABOUT[x.ident].t), kind: 'card', c: cur, x, a: ABOUT[x.ident], rows: [] }) } else say('No card for this one') };
 async function openItem(c, x, peek) {  // one film or episode plays; a set opens its own seasons and episodes
   if (c.kind === 'embed' || c.ext || /^(nfb|nasa|wm|lib|yt):/.test(x.ident) || (x.parts === 1 && !peek)) return playPicked(c, x.ident, x.file || '');
   const top = level(); say('Opening the list', 8000);
@@ -774,13 +796,13 @@ async function openItem(c, x, peek) {  // one film or episode plays; a set opens
 }
 async function openTree() {  // the title: the list at the episode that is playing
   if (!cur) return pickCat(cat);
-  GO = ''; closeFind(); strip(null); PAD = false; ST.length = 0; mode = 'list'; const k = cats.includes(cur.cat) && !chansOf(cat).includes(cur) ? cur.cat : cat; cat = k; if (!chansOf(k, SUB[k]).includes(cur)) SUB[k] = '';
+  GO = ''; closeFind(); strip(null); PAD = false; ST.length = 0; mode = 'list'; const k = cats.includes(cur.cat) && !chansOf(cat).includes(cur) ? cur.cat : cat; cat = k; if (k === HOMECAT() || !chansOf(k, SUB[k]).includes(cur)) SUB[k] = '';
   const L = level(); L.i = Math.max(0, rowsOf(L).findIndex(r => r.c === cur)); L.see = true; lsOf = null; zone = 'grid'; draw();
   if (canOpen(cur)) await openShow(cur, true);
 }
 function back() { wake(); if (inputKind(level().kind)) closeFind(); if (ST.length && !(ST.length === 1 && ST[0].root)) { ST.pop(); lsOf = null; zone = 'grid'; draw(); if (inputKind(level().kind) && !TOUCH) FIND.focus(); return } toLive() }  // root: opened from the menu, so back closes it
 function toLive(quiet) { GO = ''; clearTimeout(goT); goT = goIn = 0; closeFind(); mode = 'live'; PAD = false; zone = 'grid'; ST.length = 0; hov = null; lsOf = null; if (!quiet) draw() }
-const KEYS = [['UP, DOWN', 'CHANNEL'], ['LEFT, RIGHT', '20 S BACK, ON'], ['SPACE', 'PAUSE, PLAY'], ['ENTER', 'ITS EPISODES'], ['G', 'GUIDE'], ['MOUSE TO THE TOP', 'GUIDE'], ['O', 'MENU'], ['/ OR S', 'SEARCH'], ['H', 'HISTORY'], ['A', 'ADD A LINK'], ['N', 'NEXT'], ['C', 'CAPTIONS: CC, EN'], ['L', 'LIKE ✓, SAVE IT'], ['B', 'SAVED'], ['D', 'DISLIKE ⊘'], ['F', 'FULL SCREEN'],
+const KEYS = [['UP, DOWN', 'CHANNEL'], ['LEFT, RIGHT', '20 S BACK, ON'], ['SPACE', 'PAUSE, PLAY'], ['ENTER', 'ITS EPISODES'], ['G', 'GUIDE'], ['MOUSE TO THE TOP', 'GUIDE'], ['O', 'MENU'], ['/ OR S', 'SEARCH'], ['H', 'HISTORY'], ['I', 'ABOUT THIS FILM'], ['A', 'ADD A LINK'], ['N', 'NEXT'], ['C', 'CAPTIONS: CC, EN'], ['L', 'LIKE ✓, SAVE IT'], ['B', 'SAVED'], ['D', 'DISLIKE ⊘'], ['F', 'FULL SCREEN'],
   ['M', 'SOUND OFF, ON'], ['W', 'SHOW THE ADS, IN A BREAK'], ['- AND =', 'VOLUME'], ['Z', 'FILL OR FIT'], ['V', 'NEXT LOOK'], ['K', 'CLIP: START, END'], ['R', 'ANY CHANNEL'], ['[ AND ]', '30 S BACK, ON'], ['ESC', 'BACK, CLOSE'], ['?', 'THIS LIST']];
 const TOUCHES = [['TAP', 'CONTROLS'], ['SWIPE UP, DOWN', 'CHANNEL'], ['DOUBLE TAP SIDE', '20 SECONDS'], ['HOLD A SIDE', '1.5X SPEED'], ['TAP, THEN HOLD', '2X SPEED'], ['TAP TWICE, HOLD', '3X SPEED'], ['DOUBLE TAP MIDDLE', 'PAUSE'], ['SLIDE THE LINE', 'ANY PLACE'], ['TAP THE TITLE', 'EPISODES'], ['SLIDE THE GUIDE', 'ANY WAY']];
 function openRoot(L) { closeFind(); ST.length = 0; return push({ root: true, ...L }) }
@@ -1088,6 +1110,7 @@ addEventListener('keydown', e => {
   if (l === 'o') return menuTap();
   if (l === 'h') { wake(); return openHist() }
   if (l === 'b') { wake(); return openSaved() }
+  if (l === 'i' && mode !== 'list') { wake(); return openAbout() }
   if (l === '?') { wake(); return mode === 'list' && level().kind === 'keys' ? toLive() : openKeys() }
   if (l === 'e') { wake(); return openTree() }
   if (l === 'f') return fullscreen();
@@ -1202,9 +1225,10 @@ const DATA = 'data/';
 let FMT = {}, EST = {}, CAPIDX = {}, BUILT = '', FR = {};  // FR: file rules per upload (index.json fr: [only, out, i flag of each]), see keepFiles
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json() }
 const lists = {}, QUICK = {};  // QUICK: what the line-up knows of an item's files (x.v), by ident
+const ABOUT = {};  // film cards (cards.txt): identifier -> {t, y, by, line, m}, filled as the lists come in
 function listOf(c) {  // a channel's items in the PC's order (a series in episode order, a mix A to Z): {i, t, g, x, k, y, s, m, p, u, c, v}
   if (!c?.d) return Promise.resolve([]);
-  return lists[c.d] ||= getJSON(DATA + 'c/' + c.d + '.json?b=' + enc(BUILT)).then(a => { for (const x of a) if (x.v) { QUICK[x.i] ||= x.v; x.q = 1; delete x.v } return a }).catch(e => { delete lists[c.d]; throw e });
+  return lists[c.d] ||= getJSON(DATA + 'c/' + c.d + '.json?b=' + enc(BUILT)).then(a => { for (const x of a) { if (x.v) { QUICK[x.i] ||= x.v; x.q = 1; delete x.v } if (x.a) ABOUT[x.i] = { t: x.t, y: x.a[0], by: x.a[1], line: x.a[2], m: x.m } } return a }).catch(e => { delete lists[c.d]; throw e });
 }
 const KIND = { l: 'live', n: 'embed', y: 'embed' };
 async function loadChannels() {
@@ -1237,17 +1261,28 @@ async function itemsOf(c) {  // a channel's items: a series in order, a mix best
 }
 const filesOf = (c, ident) => episodeList(c, ident);
 let finding = null;
-function findTitles(q, ws) {  // every title on the site: data\find.json, {channel number: [[title, ident, minutes, files], ...]}, loaded at the first search
-  finding ||= getJSON(DATA + 'find.json?b=' + enc(BUILT)).catch(() => { finding = null; return [] }).then(d => Object.entries(d).flatMap(([n, a]) => { const c = all.find(c => c.d === n); return c ? a.map(([title, ident, mins, parts]) => ({ c, ident, title, mins, parts: parts || 1, s: up(title).replace(/^THE /, ''), u: up(c.name + ' ' + title) })) : [] }));
+function findTitles(q, ws) {  // every title on the site (a collection's are on their own channels already): data\find.json, {channel number: [[title, ident, minutes, files], ...]}, loaded at the first search
+  finding ||= getJSON(DATA + 'find.json?b=' + enc(BUILT)).catch(() => { finding = null; return [] }).then(d => Object.entries(d).flatMap(([n, a]) => { const c = all.find(c => c.d === n); return c && c.cat !== 'Collections' ? a.map(([title, ident, mins, parts]) => ({ c, ident, title, mins, parts: parts || 1, s: up(title).replace(/^THE /, ''), u: up(c.name + ' ' + title) })) : [] }));
   return finding.then(a => a.filter(x => ws.every(w => x.u.includes(w)) && ws.some(w => x.s.includes(w))).sort((x, y) => y.s.startsWith(q) - x.s.startsWith(q) || y.s.includes(q) - x.s.includes(q)).slice(0, 60));
 }
-function loadCarry() {  // shows left part way on this device in the last 30 days, newest first, one a channel
-  const seen = new Set(); carryRows = [];
-  for (const r of HS.rows) {
-    if (r.kind !== 'reel' || seen.has(r.ch)) continue; seen.add(r.ch);
-    const c = all.find(c => c.name === r.ch); if (!c || !resumable(c) || !partWay(r) || !r.dur || Date.now() / 1000 - r.at > 30 * DAY) continue;
-    const e = epCode(r); carryRows.push({ c, t: c.series ? nameOf(c) + (e ? ' ' + e : '') : r.title, left: minsLeft(r.dur - r.pos) }); if (carryRows.length > 3) break;
+let carryN = 0;
+async function loadCarry() {  // CONTINUE, from the history (the PC: the server's; the site: this device's): a film left part way in the last 30 days, a series in the last 120
+  const n = ++carryN; let rows = HS.rows; if (SRV) try { rows = (await getJSON('/api/history')).rows } catch {}
+  if (n !== carryN) return;  // asked again meanwhile
+  const met = new Set(), gone = store.get('gone', {}), now = Date.now() / 1000, out = [];
+  for (const r of rows) {
+    if (r.kind !== 'reel' || !r.ident || out.length >= 20) continue;
+    const c = all.find(c => c.name === r.ch); if (!c || !resumable(c) || c.audio) continue;
+    const ser = !!c.series, id = ser ? c.name : r.ident; if (met.has(id)) continue;  // one a series, one a film (or box set)
+    if (now - r.at > (ser ? 120 : 30) * DAY || gone[r.k] >= r.at) continue;
+    if (r.w != null && r.w < Math.min(180, (r.dur || 1800) * .1)) continue;  // w: seconds really watched. A channel passed through does not count: the row before it may
+    met.add(id);
+    const part = partWay(r) && r.dur > 0, e = epCode(r), at = { c, k: r.k, at: r.at, ident: r.ident };
+    if (part) out.push({ ...at, t: ser && e ? e + ' ' + neat(String(r.title).replace(/\s*\bS\d+\s*E\d+\b.*$/i, '')) : r.title, left: minsLeft(r.dur - r.pos), go: () => { surf = cat; playPicked(c, r.ident, r.file || '', Math.max(0, r.pos - 3)) }, again: () => { surf = cat; playPicked(c, r.ident, r.file || '') } });
+    else if (ser && r.done && (c.items > 1 || r.parts > 1 || e)) out.push({ ...at, t: 'the one after ' + (e || neat(r.title)), left: 'NEXT ONE', next: true, go: () => tune(c, { carry: true, sure: true }) });
   }
+  carryRows = out; const h = HOMECAT(); if (h) { SUBS[h] = carryGroup(); if (!SUBS[h].includes(SUB[h])) SUB[h] = '' }
+  if (mode === 'list') draw();
 }
 
 // ---- what is on now, made here as newo-tv\guide.py makes it on the PC: a series channel from its next episode
@@ -1859,7 +1894,7 @@ setInterval(async () => {
   // near the end of a reel: the next one
   if (nextItem && cur?.kind === 'archive' && !v.paused && v.duration - v.currentTime < 60 && !starved(10)) return warm(nextItem, nextItem.ch);
   // the cursor rests on another channel of the list (the mouse or the keys; a finger has no cursor)
-  const c = mode === 'list' && !TOUCH && level().kind === 'chans' && showing() && !carryRows.some(x => x.c === level().rows[level().i]?.c) ? level().rows[level().i]?.c : null, k = c ? c.name : '';
+  const c = mode === 'list' && !TOUCH && level().kind === 'chans' && showing() && !level().rows[level().i]?.over ? level().rows[level().i]?.c : null, k = c ? c.name : '';
   if (!c || k !== restAt) { restAt = k; return }
   if (c === cur || c.kind !== 'archive' || warmed?.ch === k || starved(10)) return;
   warmed = { src: '', ch: k, at: Date.now() };
@@ -1889,7 +1924,7 @@ function backup(c, t, item, how, errs, again) {  // the reel has not started in 
 }
 async function playArchive(c, t, how, errs = 0) {
   let item = null, t0 = 0, fromGuide = null;
-  if (how.carry) { const r = lastRow(c.name); if (!r || !(c.series || partWay(r))) how = { ...how, carry: false } }  // nothing to carry on: what is on now
+  if (how.carry && !how.sure) { const r = lastRow(c.name); if (!r || !(c.series || partWay(r))) how = { ...how, carry: false } }  // nothing to carry on: what is on now
   if (nextItem && nextItem.ch === c.name && how.next) item = nextItem;
   nextItem = null;
   if (!item && warmed?.tune && warmed.ch === c.name && warmed.it && !how.next && !how.picked && !how.carry && Date.now() - warmed.at < 6e5) item = warmed.it;
@@ -2446,14 +2481,15 @@ function histFlush(now) {
   const h = hist;
   if (h && h.dirty && (h.keep || h.pos - h.p0 >= 15)) {
     h.dirty = false; h.keep = true;
-    hWatch({ kind: 'reel', ch: h.ch, ident: h.ident, file: h.file, title: h.title, year: h.year, pos: h.pos, dur: h.dur, done: !!h.done, skip: !!h.skip });
+    hWatch({ kind: 'reel', ch: h.ch, ident: h.ident, file: h.file, title: h.title, year: h.year, pos: h.pos, dur: h.dur, w: Math.round(h.w), done: !!h.done, skip: !!h.skip });
   }
   if (now && hsDirty) hsSave();
 }
 v.addEventListener('timeupdate', () => {
   if (cur?.kind !== 'archive' || !curItem || curItem.ch !== cur.name || v.readyState < 1 || v.seeking || v.currentTime < 1) return;
   const key = curItem.ident + '|' + curItem.file;
-  if (hist?.key !== key) { histFlush(); hist = { key, ch: cur.name, ident: curItem.ident, file: curItem.file || '', title: curItem.title, year: curItem.year, p0: v.currentTime, keep: !!curItem.picked } }
+  if (hist?.key !== key) { histFlush(); hist = { key, ch: cur.name, ident: curItem.ident, file: curItem.file || '', title: curItem.title, year: curItem.year, p0: v.currentTime, keep: !!curItem.picked, pos: v.currentTime, w: HS.rows.find(r => r.k === 'reel|' + key)?.w || 0 } }
+  const d = v.currentTime - hist.pos; if (d > 0 && d < 3) hist.w += d;  // seconds watched, not the place in the film
   hist.pos = v.currentTime; hist.dur = isFinite(v.duration) ? v.duration : 0; hist.dirty = true;
 });
 v.addEventListener('ended', () => { if (hist) { hist.done = hist.dirty = hist.keep = true; histFlush(true); hist = null } });
