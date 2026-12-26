@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOOTS · boards to stool</title>
+<script>/* DARK MODE: follow the page's ?theme test switch if it set one; else the system */
+(function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
+<style>
+  /* LOOTS, 24 Dec 2026. Same family as projects/trak, omni, flow, orbit and halo: transparent canvas printed onto
+     the page, ink line art, one red accent (the 16 screws), text controls. Isometric, the view of Owen's own
+     instruction drawings. One movement, T, runs from eleven loose boards to three flat pieces to the stool.
+
+     WHAT IS TRUE HERE
+     - Every board size, joint and screw place is from 01_CAD\Scripts\LOOTS_final\LOOTS_final.py (the 2025 cut list).
+     - The 16 screws hold three separate pieces together: 8 in the top, 4 in each side. None joins the top to the sides.
+     - The three pieces really stack like this: the two sides face each other leg edge to leg edge, the top on them.
+     CHOSEN: how far the parts stand apart, and the way the sides swing up. Nothing measured on the real stool.
+
+     Fonts and mech-touch.js: loaded by the script at the bottom from ../../ when this file sits in
+     Website\projects\loots\, and from ../../Website/ while it sits in SE02_LOOTS\06_Graphics. */
+  :root{ --mono:"OCR-B Local","OCR B","OCR-B",ui-monospace,"Courier New",monospace; --red:#e2191b;
+    color-scheme:light dark; --ink:light-dark(#141414,#e9e7e2); --red-text:light-dark(#b5120f,#ff5a4f); }
+  :root[data-theme="light"]{ color-scheme:light; } :root[data-theme="dark"]{ color-scheme:dark; }
+  *{box-sizing:border-box;}
+  :root.alone{ background:light-dark(#ffffff,#131312); }   /* opened by itself: its own page colour. On the site it stays clear */
+  html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;}
+  .stage{position:relative;background:transparent;}
+  canvas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab;}
+  canvas.drag{cursor:grabbing;}
+  canvas:focus{outline:0;} canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;}
+  /* controls in flow under the drawing, on the page's left margin (FLOW's rule) */
+  .ui{display:flex;flex-direction:column;align-items:flex-start;padding:6px 0 0 9.574%;}
+  .modes{display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 4px;}
+  .modes button{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;
+    color:var(--red-text);background:transparent;border:0;padding:7px 0;cursor:pointer;border-radius:0;}
+  .modes button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:4px;}
+  @media (hover:hover){ .modes button:not([aria-pressed="true"]):hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px;} }
+  .modes button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:46ch;font-size:10.5px;line-height:1.36;}
+  .desc{min-height:4.08em;}   /* three lines: the caption changes, the page does not move */
+  .hint{font-family:var(--mono);font-size:8.5px;line-height:1.36;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink);opacity:.62;white-space:nowrap;transition:opacity .3s ease;}
+  .hint.gone{opacity:0;}
+  .hint.on{color:var(--ink) !important;}   /* js/mech-touch.js sets a fixed ink colour when awake: unreadable in the dark theme */
+  @media (max-width:640px){ .ui{padding:10px 12px 0;} .modes{gap:0 18px;} .modes button{padding:11px 0;} .meta{font-size:11px;} .desc{min-height:5.44em;} }
+  @media (prefers-reduced-motion:reduce){ .hint{transition:none;} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" data-drag="yes" data-hint-in=".meta" data-hint-pos="last">
+      <canvas id="c" tabindex="0" role="slider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100"
+        aria-label="From loose boards to stool. Line drawing of the LOOTS stool: eleven pine boards and sixteen red screws close up into a top and two sides, which lie flat in a stack; the sides stand up and the top drops over them. Right and up arrows bring it together, left and down take it apart"></canvas>
+    </div>
+    <div class="ui">
+      <div class="modes" id="stops" role="group" aria-label="State of the stool">
+        <button data-t="0" aria-pressed="true">Boards</button>
+        <button data-t="1" aria-pressed="false">Flat</button>
+        <button data-t="2" aria-pressed="false">Top off</button>
+        <button data-t="3" aria-pressed="false">Stool</button>
+      </div>
+      <div class="meta"><span class="desc" id="desc" aria-live="polite"></span></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const BASE=/\/projects\//.test(location.pathname.replace(/\\/g,'/')) ? '../../' : '../../Website/';
+  const $=id=>document.getElementById(id), canvas=$('c'), ctx=canvas.getContext('2d'), descEl=$('desc'), stops=[...document.querySelectorAll('#stops button')];
+  const reduceMQ=window.matchMedia('(prefers-reduced-motion: reduce)'), darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+  const hold=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)), ease=(v,a,b)=>{ const t=hold((v-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+  /* ---------- SIZES, inches, from LOOTS_final.py ---------- */
+  const TH=.75, W3=2.5, W12=11.25, LA=11, LB=12.75, LC=16, LD=18, LE=17.25;   // board thickness, 1x3 and 1x12 widths, part lengths A to E
+  const HOLE_IN=3, SCREW=3, HEAD=.323;                                        // screw centre from the part's end; No. 8 x 3 in, head 8.2 mm
+
+  /* ---------- THE THREE PIECES ----------
+     Each piece has its own frame: a = across the boards' thickness for a side (along X for the top), y = front to back,
+     c = up. A board is [centre], [half sizes] and the way it pulls off its panel. x runs along the stool, the front is -y. */
+  const PIECES=[];
+  function piece(name){ const p={name:name,boards:[],screws:[]}; PIECES.push(p); return p; }
+  function board(p,c,h,off){ const b={p:p,c:c,h:h,off:off||[0,0,0]}; p.boards.push(b); return b; }
+  function screw(p,b,at,dir){ p.screws.push({p:p,b:b,at:at,dir:dir}); }       // at: the head, flush in the board's face; dir: the way it drives
+
+  /* the two sides: panel E between two legs D. For the left one a = -1.25 is the outer face */
+  [-1,1].forEach(s=>{
+    const p=piece(s<0?'left':'right'), ea=s*(W3-TH)/2;
+    board(p,[ea,0,(LE-LD)/2],[TH/2,W12/2,LE/2]);
+    [-1,1].forEach(f=>{ const y=f*(W12+TH)/2, leg=board(p,[0,y,0],[W3/2,TH/2,LD/2],[0,f,0]);
+      [-1,1].forEach(e=>screw(p,leg,[ea,f*(W12/2+TH),e*(LD/2-HOLE_IN)],[0,-f,0])); });
+  });
+  /* the top: panel C, rails A front and back between the legs, rails B across the ends */
+  const top=piece('top'), cz=(W3-TH)/2;
+  board(top,[0,0,cz],[LC/2,W12/2,TH/2]);
+  [-1,1].forEach(f=>{
+    const a=board(top,[0,f*(W12+TH)/2,0],[LA/2,TH/2,W3/2],[0,f,0]), b=board(top,[f*(LC+TH)/2,0,0],[TH/2,LB/2,W3/2],[f,0,0]);
+    [-1,1].forEach(e=>{ screw(top,a,[e*(LA/2-HOLE_IN),f*(W12/2+TH),cz],[0,-f,0]); screw(top,b,[f*(LC/2+TH),e*(LB/2-HOLE_IN),cz],[-f,0,0]); });
+  });
+  const [LEFT,RIGHT]=PIECES;
+
+  /* ---------- THE MOVEMENT ----------
+     T: 0 loose boards, 1 three flat pieces in a stack, 2 sides standing with the top held above, 3 the stool */
+  const PULL=3, OUT=3.4, GAP=12.5, LIFT=5, APART=LC-W3;   // rails off their panels, screws out of the wood, between the layers; the top above the sides; the sides' centres when standing
+  function pose(T){
+    const g=1-ease(T,.5,1), pull=PULL*(1-ease(T,0,.42)), out=OUT*(1-ease(T,.3,.72));
+    const th=Math.PI/2*(1-ease(T,1.12,1.9)), s=Math.sin(th), c=Math.cos(th);      // the sides swing from flat to standing
+    const d=W3+(APART-W3)*ease(T,1.05,1.9)+GAP*g;                                 // between the two sides, square to them
+    const half=LD/2*c+W3/2*s, zc=half+d/2*s, high=zc+d/2*s+half;                  // the lower side always touches the floor
+    const over=GAP*g+LIFT*ease(T,1,1.35)-(LIFT+W3)*ease(T,2,2.95);                // the top's rails above the highest point of the sides
+    LEFT.o=[-d/2*c,0,zc-d/2*s]; RIGHT.o=[d/2*c,0,zc+d/2*s]; LEFT.s=RIGHT.s=s; LEFT.c=RIGHT.c=c;
+    top.o=[0,0,high+over+W3/2]; top.s=0; top.c=1;
+    return {pull:pull,out:out};
+  }
+  const place=(p,v)=>[p.o[0]+v[0]*p.c-v[2]*p.s, p.o[1]+v[1], p.o[2]+v[0]*p.s+v[2]*p.c];
+  const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+
+  /* ---------- ISOMETRIC, seen from the front left ---------- */
+  const C30=Math.sqrt(3)/2, EYE=[-1,-1,1], eye=n=>n[0]*EYE[0]+n[1]*EYE[1]+n[2]*EYE[2];
+  const iso=v=>[(v[0]-v[1])*C30, -(v[0]+v[1])/2-v[2]];
+
+  /* everything solid as a box: centre, half sizes, its piece's turn (always about y) */
+  function solids(m){
+    const out=[];
+    for(const p of PIECES){
+      for(const b of p.boards) out.push({kind:'board',b:b,p:p,l:add(b.c,b.off,m.pull),h:b.h});
+      for(const s of p.screws){ if(m.out<.02) continue;                          // the part of a screw still outside its board
+        const at=add(add(s.at,s.b.off,m.pull),s.dir,-m.out/2), q=HEAD/2;
+        out.push({kind:'screw',s:s,p:p,l:at,h:s.dir.map(v=>v?m.out/2:q)}); }
+    }
+    for(const o of out){ o.w=place(o.p,o.l); }
+    return out;
+  }
+  /* which of two boxes is in front: find the flat plane between them. All turns are about y, so the faces' own
+     directions are the only planes to try. 0 = they do not cover each other */
+  function radius(o,n){ return Math.abs(n[0]*o.p.c+n[2]*o.p.s)*o.h[0]+Math.abs(n[1])*o.h[1]+Math.abs(-n[0]*o.p.s+n[2]*o.p.c)*o.h[2]; }
+  let clash=0;
+  function front(a,b){
+    const d=[a.w[0]-b.w[0],a.w[1]-b.w[1],a.w[2]-b.w[2]]; let r=0, best=-1e9;
+    for(const n of [[a.p.c,0,a.p.s],[-a.p.s,0,a.p.c],[b.p.c,0,b.p.s],[-b.p.s,0,b.p.c],[0,1,0]]){
+      const t=n[0]*d[0]+n[1]*d[1]+n[2]*d[2], gap=Math.abs(t)-radius(a,n)-radius(b,n); best=Math.max(best,gap);
+      if(gap<-1e-4) continue;
+      const e=eye(n)*Math.sign(t); if(Math.abs(e)<1e-6) return 0;
+      if(r&&Math.sign(e)!==r) return 0; r=Math.sign(e);
+    }
+    if(best<-1e-4) clash=Math.max(clash,-best);
+    return r;
+  }
+  let loops=0;
+  function sorted(list){
+    const n=list.length, under=list.map(()=>[]), wait=new Array(n).fill(0), box=list.map(bounds);
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const a=box[i],b=box[j]; if(a[0]>b[2]||b[0]>a[2]||a[1]>b[3]||b[1]>a[3]) continue;
+      const f=front(list[i],list[j]); if(f>0){ under[j].push(i); wait[i]++; } else if(f<0){ under[i].push(j); wait[j]++; } }
+    const out=[], done=new Array(n).fill(false);
+    while(out.length<n){ let k=-1; for(let i=0;i<n;i++) if(!done[i]&&wait[i]===0){ k=i; break; }
+      if(k<0){ loops++; k=done.indexOf(false); } done[k]=true; out.push(list[k]); for(const j of under[k]) wait[j]--; }
+    return out;
+  }
+  function bounds(o){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(let i=0;i<8;i++){ const q=iso(place(o.p,[o.l[0]+(i&1?1:-1)*o.h[0],o.l[1]+(i&2?1:-1)*o.h[1],o.l[2]+(i&4?1:-1)*o.h[2]]));
+    x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); } return [x0,y0,x1,y1]; }
+  function extent(T){ const e=[1e9,1e9,-1e9,-1e9]; for(const o of solids(pose(T))){ const b=bounds(o); e[0]=Math.min(e[0],b[0]); e[1]=Math.min(e[1],b[1]); e[2]=Math.max(e[2],b[2]); e[3]=Math.max(e[3],b[3]); } return e; }
+
+  /* ---------- LAYOUT: logical units, the canvas scales to its width ----------
+     The drawing is as large as the frame lets it be at every point of the movement, and stands on one floor line */
+  let W=940,H=0,F=1,scale=1,X0=0,Y0=0,FIT=[];
+  const STEPS=60, EXT=[]; for(let i=0;i<=STEPS;i++) EXT.push(extent(3*i/STEPS));
+  function solo(){ try{ return parent===window ? null : !!parent.document.querySelector('.cad-hiw.solo-mech'); }catch(e){ return false; } }
+  function resize(){
+    const cssW=canvas.parentElement.clientWidth||940, phone=cssW<640, s=solo();
+    W=phone?470:940; F=Math.max(1,W/cssW);
+    /* the page pulls this frame up under the how-it-works text: 28% beside a 3D model, 13 to 14% alone, 20% stacked on a phone.
+       Nothing is drawn in that band. On its own (no page round it) there is no band. */
+    const topY=s===null?14:s?(phone?72:112):(phone?98:272), high=phone?430:600, wide=phone?430:560;
+    Y0=topY+high; H=Y0+(phone?16:22);
+    /* smoothed along the movement so nothing jerks: the worst case near by (nothing can leave the frame), then an average */
+    const near=(f,best)=>EXT.map((e,i)=>{ let w=f(hold(i-5,0,STEPS)); for(let k=-4;k<=5;k++) w=best(w,f(hold(i+k,0,STEPS))); return w; });
+    const mean=l=>l.map((e,i)=>{ let a=0; for(let k=-5;k<=5;k++) a+=l[hold(i+k,0,STEPS)]; return a/11; });
+    const mid=mean(EXT.map(e=>(e[0]+e[2])/2)), low=mean(near(i=>EXT[i][3],Math.max));
+    const fit=mean(near(i=>Math.min(wide/2/Math.max(mid[i]-EXT[i][0],EXT[i][2]-mid[i]),high/(low[i]-EXT[i][1])),Math.min));
+    FIT=fit.map((f,i)=>[f,mid[i],low[i]]);
+    X0=phone?235:90+Math.max(...FIT.map((f,i)=>f[0]*(EXT[i][2]-EXT[i][0])))/2;   // wide: its widest point starts at 90, the text's left edge
+    const dpr=Math.min(window.devicePixelRatio||1,2); let w=Math.round(cssW*dpr), h=Math.round(cssW*H/W*dpr);
+    const MAX=2600000; if(w*h>MAX){ const k=Math.sqrt(MAX/(w*h)); w=Math.round(w*k); h=Math.round(h*k); }
+    canvas.width=w; canvas.height=h; scale=w/W; draw(); postHeight();
+  }
+  let INK,PAPER; const RED='#e2191b';
+  /* the page round it decides if it says so (data-theme), now or later; otherwise the system does */
+  let pageRoot=null; try{ if(parent!==window) pageRoot=parent.document.documentElement; }catch(e){}
+  function setTheme(){ const me=document.documentElement; if(pageRoot){ const v=pageRoot.getAttribute('data-theme'); if(v) me.setAttribute('data-theme',v); else me.removeAttribute('data-theme'); }
+    const t=me.getAttribute('data-theme'), dark=t?t==='dark':darkMQ.matches; INK=dark?'#e9e7e2':'#141414'; PAPER=dark?'#131312':'#ffffff'; }
+  if(parent===window) document.documentElement.classList.add('alone');
+  if(pageRoot&&window.MutationObserver) new MutationObserver(()=>{ setTheme(); draw(); }).observe(pageRoot,{attributes:true,attributeFilter:['data-theme']});
+  setTheme(); if(darkMQ.addEventListener) darkMQ.addEventListener('change',()=>{ setTheme(); draw(); });
+
+  /* ---------- DRAWING ---------- */
+  let T=0, S=1, OX=0, OY=0;
+  const XY=v=>{ const q=iso(v); return [OX+S*q[0],OY+S*q[1]]; };
+  const AX=[[1,0,0],[0,1,0],[0,0,1]];
+  function poly(pts){ ctx.beginPath(); pts.forEach((v,i)=>{ const q=XY(v); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.closePath(); }
+  const turn=(p,n)=>[n[0]*p.c-n[2]*p.s,n[1],n[0]*p.s+n[2]*p.c];
+  function drawBoard(o){
+    ctx.fillStyle=PAPER; ctx.strokeStyle=INK; ctx.lineWidth=1.2*F; ctx.lineJoin='round';
+    for(let i=0;i<3;i++) for(const sg of [1,-1]){
+      const n=AX[i].map(v=>v*sg); if(eye(turn(o.p,n))<1e-3) continue;
+      const u=AX[(i+1)%3], v=AX[(i+2)%3], m=add(o.l,n,o.h[i]), hu=o.h[(i+1)%3], hv=o.h[(i+2)%3];
+      poly([[1,1],[1,-1],[-1,-1],[-1,1]].map(k=>place(o.p,add(add(m,u,k[0]*hu),v,k[1]*hv)))); ctx.fill(); ctx.stroke();
+    }
+  }
+  /* a hole, or a driven head: a circle lying in the face it is on */
+  function disc(p,at,n,r){ const i=n.findIndex(v=>v), u=AX[(i+1)%3], v=AX[(i+2)%3]; ctx.beginPath();
+    for(let k=0;k<=20;k++){ const a=k*Math.PI/10, q=XY(place(p,add(add(at,u,r*Math.cos(a)),v,r*Math.sin(a)))); k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); } ctx.closePath(); }
+  function marks(o,m){                                                          // the holes on the faces of this board
+    for(const s of o.p.screws){ const n=s.dir.map(v=>-v); if(eye(turn(o.p,n))<1e-3) continue;
+      if(s.b===o.b){ disc(o.p,add(s.at,s.b.off,m.pull),n,.17); if(m.out<.02){ ctx.fillStyle=RED; ctx.fill(); } else { ctx.strokeStyle=INK; ctx.lineWidth=.9*F; ctx.stroke(); } }
+      else if(o.b===o.p.boards[0]&&m.pull>.02){ disc(o.p,add(s.at,s.dir,TH),n,.09); ctx.fillStyle=INK; ctx.fill(); }   // the pilot hole in the panel's edge
+    }
+  }
+  function seg(p,a,b,w,al){ const q=XY(place(p,a)), r=XY(place(p,b)); ctx.globalAlpha=al; ctx.strokeStyle=RED; ctx.lineWidth=w; ctx.lineCap='butt'; ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.lineTo(r[0],r[1]); ctx.stroke(); ctx.globalAlpha=1; }
+  function drawScrew(s,m){                                                      // outside the wood: shank, point and flat head
+    const h=add(add(s.at,s.b.off,m.pull),s.dir,-m.out), n=Math.min(m.out,SCREW);
+    seg(s.p,h,add(h,s.dir,n),Math.max(1.6*F,.13*S),1);
+    disc(s.p,h,s.dir,HEAD/2); ctx.fillStyle=RED; ctx.fill();
+  }
+  function draw(){
+    if(!FIT.length) return;
+    const f=hold(T/3,0,1)*STEPS, i=Math.min(STEPS-1,Math.floor(f)), k=f-i, a=FIT[i], b=FIT[i+1], at=n=>a[n]+(b[n]-a[n])*k;
+    S=at(0); OX=X0-S*at(1); OY=Y0-S*at(2);
+    ctx.setTransform(scale,0,0,scale,0,0); ctx.clearRect(0,0,W,H);
+    const m=pose(T);
+    const inside=SCREW-m.out, drawn=new Set();
+    for(const o of sorted(solids(m))){
+      if(o.kind==='screw'){ drawScrew(o.s,m); continue; }
+      drawBoard(o); marks(o,m); drawn.add(o.b);
+      /* seen through the wood: the length of each screw that is inside its two boards. Only through those two: whatever
+         stands in front of them hides it, so a screw never seems to be in the wrong part */
+      if(inside>.02) for(const s of o.p.screws){ const panel=o.p.boards[0]; if((o.b!==s.b&&o.b!==panel)||!drawn.has(s.b)||!drawn.has(panel)) continue;
+        const t=add(add(s.at,s.b.off,m.pull),s.dir,inside); seg(o.p,add(t,s.dir,-inside),t,Math.max(1.2*F,.08*S),.85); }
+    }
+  }
+
+  /* ---------- WORDS ---------- */
+  const COPY=[
+    'Eleven boards from two sizes of pine, cut square. Sixteen wood screws are the only fasteners.',
+    'The screws hold three pieces: a top and two sides. They lie flat to store or carry.',
+    'No screw joins the top to the sides. Its front and back rails fit between the legs, its end rails lap over the outside.',
+    'The top rests on both side panels, held by a snug fit. Lift it off and the stool lies flat again.'
+  ], SAY=['Loose boards','Three flat pieces','Sides standing, top off','The stool'];
+  let shown=-1, goal=0;
+  function describe(){
+    const n=Math.round(goal); if(n!==shown){ shown=n; descEl.textContent=COPY[n]; postHeight(); }
+    const v=String(Math.round(goal/3*100)); if(canvas.getAttribute('aria-valuenow')!==v||!canvas.hasAttribute('aria-valuetext')) { canvas.setAttribute('aria-valuenow',v); canvas.setAttribute('aria-valuetext',SAY[n]+(Math.abs(goal-n)<.02?'':', '+v+' percent of the way')); }
+    stops.forEach(b=>{ const on=String(Math.abs(+b.dataset.t-goal)<.02); if(b.getAttribute('aria-pressed')!==on) b.setAttribute('aria-pressed',on); });
+  }
+
+  /* ---------- LOOP: a spring with a top speed; draws only while something moves ---------- */
+  let v=0, dragging=false, running=false, visible=true, last=0;
+  function frame(now){
+    if(!visible){ running=false; return; }
+    const dt=hold((now-last)/1000,0,.1); last=now;
+    if(reduceMQ.matches){ T=goal; v=0; }
+    else { const w=dragging?30:7, n=Math.max(1,Math.ceil(dt*240)), h=dt/n;
+      for(let i=0;i<n;i++){ v+=(w*w*(goal-T)-2*w*v)*h; if(!dragging) v=hold(v,-1.15,1.15); T+=v*h; }
+      if(Math.abs(goal-T)<.0008&&Math.abs(v)<.01){ T=goal; v=0; } }
+    draw();
+    if(!dragging&&T===goal){ running=false; return; }
+    requestAnimationFrame(frame);
+  }
+  function wake(){ if(!running&&visible){ running=true; last=performance.now(); requestAnimationFrame(frame); } }
+  function go(t){ goal=hold(t,0,3); describe(); wake(); }
+
+  /* ---------- CONTROLS ---------- */
+  $('stops').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) go(+b.dataset.t); });
+  canvas.addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return;
+    const k=e.key, d={ArrowRight:.1,ArrowUp:.1,ArrowLeft:-.1,ArrowDown:-.1}[k], j={PageUp:1,PageDown:-1}[k];
+    if(d) go(Math.round((goal+d)*10)/10); else if(j) go(j>0?Math.floor(goal+1.001):Math.ceil(goal-1.001)); else if(k==='Home') go(0); else if(k==='End') go(3); else return;
+    e.preventDefault(); });
+  /* drag: right or down brings it together, left or up takes it apart. The first few pixels choose which */
+  const REACH=()=>(W<900?150:210);                                              // logical units of drag for one stop
+  let grab=null;
+  canvas.addEventListener('pointerdown',e=>{ if(e.button||grab) return; grab={x:e.clientX,y:e.clientY,t:T,id:e.pointerId,ax:''}; try{ canvas.setPointerCapture(e.pointerId); }catch(x){} });
+  canvas.addEventListener('pointermove',e=>{ if(!grab||e.pointerId!==grab.id) return;
+    const dx=e.clientX-grab.x, dy=e.clientY-grab.y;
+    if(!grab.ax){ if(Math.hypot(dx,dy)<5) return; grab.ax=Math.abs(dx)>=Math.abs(dy)?'x':'y'; grab.x=e.clientX; grab.y=e.clientY; grab.t=T; dragging=true; v=0; go(T); canvas.classList.add('drag'); return; }   // caught mid-movement it stops in the hand
+    const px=W/canvas.getBoundingClientRect().width; go(grab.t+(grab.ax==='x'?dx:dy)*px/REACH()); });
+  const drop=e=>{ if(!grab||e.pointerId!==grab.id) return; const g=grab; grab=null; dragging=false; canvas.classList.remove('drag');
+    if(g.ax){ const t=hold(goal+v*.12,0,3), n=Math.round(t); go(Math.abs(t-n)<.16?n:t); }           // glides on a little; a stop near by catches it
+    else if(e.type==='pointerup') go(goal>2.98?0:Math.floor(goal+1.02)); };                           // a plain click: the next stop
+  canvas.addEventListener('pointerup',drop); canvas.addEventListener('pointercancel',drop); canvas.addEventListener('lostpointercapture',drop);
+
+  /* ---------- THE PAGE ROUND IT ---------- */
+  function postHeight(){ if(window.parent!==window) window.parent.postMessage({type:'mechHeight',height:Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)},'*'); }
+  let onScreen=true; const vis=()=>{ visible=onScreen&&!document.hidden; if(visible){ draw(); if(T!==goal) wake(); } };
+  window.addEventListener('message',ev=>{ const d=ev.data; if(d&&d.type==='mechVisible'){ onScreen=!!d.visible; vis(); } });
+  document.addEventListener('visibilitychange',vis);
+  window.addEventListener('resize',resize);
+  describe(); resize();
+  if(window.FontFace&&document.fonts){ const f=new FontFace('OCR-B Local','url("'+BASE+'fonts/ocr-b.woff2") format("woff2")'); document.fonts.add(f); f.load().then(postHeight,()=>{}); }
+  window.addEventListener('load',resize);
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  const sc=document.createElement('script'); sc.src=BASE+'js/mech-touch.js?v=4'; document.body.appendChild(sc);
+  if(/[?&]debug/.test(location.search)) window.LOOTS={set(t){ T=goal=t; v=0; describe(); draw(); },
+    check(){ let bad=[]; for(let i=0;i<=600;i++){ clash=0; loops=0; const l=solids(pose(i/200)); for(let a=0;a<l.length;a++) for(let b=a+1;b<l.length;b++) front(l[a],l[b]); sorted(l); if(clash>.001||loops) bad.push([i/200,+clash.toFixed(3),loops]); } draw(); return bad; },
+    size(){ return PIECES.map(p=>p.boards.length+' boards '+p.screws.length+' screws'); }, get T(){ return T; }, get fit(){ return [X0,Y0,H,FIT.map((f,i)=>[+f[0].toFixed(2),+(Y0-f[0]*(f[2]-EXT[i][1])).toFixed(0),+(Y0+f[0]*(EXT[i][3]-f[2])).toFixed(0)])]; }};
+})();
+</script>
+</body>
+</html>

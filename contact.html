@@ -35,7 +35,7 @@
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
 <link rel="preload" href="fonts/gost-typeb-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ocr-b.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=93">
+<link rel="stylesheet" href="css/style.css?v=96">
 <style>
   /* contact form: same editorial grammar as the rest of the site, no boxes,
      thin underline fields, tiny OCR-B labels, one red action. */
@@ -236,22 +236,16 @@
   </p>
   <p class="cprivacy" id="privacy"><span class="lbl">Privacy</span>Page views are counted with GoatCounter, which records the page, the referring site and the screen size, not who you are. The Sonic Touch video on the Solutions and All projects pages plays from YouTube's no-cookie domain only when you press Video.</p>
 </main>
-<!-- Footer, mirroring the header: logo bottom-left, wordmark centre, burger
-     right. Project pages have carried one for a while; these pages just
-     stopped at the end of their content, which on a wide screen left the
-     reader in a field of paper with no way onward except the burger they had
-     to remember was up there. Same markup, same marks, built from the page's
-     own header SVGs by js/main.js so there is one copy of each path. -->
+<!-- Footer, mirroring the header wordmark: js/main.js copies it in from the
+     header, js/menu.js FOOTER NOTE adds the words either side. -->
 <footer class="site-foot" data-autofoot>
-  <a class="foot-home" href="index.html" aria-label="Studio NEWO home"></a>
   <div class="foot-wordmark" role="img" aria-label="NEWO"></div>
-  <button class="foot-burger" type="button" aria-label="Open menu"></button>
 </footer>
 
 
-<script src="js/projects-data.js?v=53"></script>
-<script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=93"></script>
+<script src="js/projects-data.js?v=59"></script>
+<script src="js/main.js?v=10"></script>
+<script src="js/menu.js?v=101"></script>
 <script>
 /* Contact form. Posts to Formspree (no server needed) via fetch, so the page
    never reloads. Until a real endpoint is set below, it falls back to opening

@@ -88,8 +88,7 @@
      WHY THE NUMBERS ARE SMALL: fonts/ocr-b.otf has an advance of 0.865 em, against 0.60 for a normal
      monospace, so OCR B reads 44% bigger than its number. The old 15px body read like 21.6px and held
      only 21 to 36 characters a line; 10.5px reads like 15px. Sentences are never set in tracked
-     capitals: only real labels are. (The header marks and the footer line keep their own sizes until
-     the header and footer task.) */
+     capitals: only real labels are. (The header marks keep their own size.) */
   --t-tag:19px;
   --t-h2:clamp(19px,1.67vw,24px);
   --t-lead:15px;
@@ -204,7 +203,7 @@ body.hdr-hidden .site-home, body.hdr-hidden #burger{transform:translateY(calc(-1
 #menu-overlay{display:none;}
 #menu-overlay.menu-panel{
   display:block; position:fixed; top:0; right:0; z-index:40;
-  width:min(300px,82vw); max-height:100vh; overflow-y:auto;
+  width:min(300px,82vw); max-height:100vh; max-height:100dvh; overflow-y:auto;
   background:var(--page); color:var(--ink);
   padding:calc(var(--hdr-top) + var(--hdr) + 20px) clamp(20px,2.4vw,34px) 28px;
   box-shadow:-2px 3px 22px rgba(0,0,0,.16);
@@ -240,7 +239,7 @@ body.hdr-hidden .site-home, body.hdr-hidden #burger{transform:translateY(calc(-1
   background:currentColor; transition:transform .25s cubic-bezier(.2,.8,.2,1);
 }
 .menu-head-mark::after{transform:rotate(90deg);}
-.menu-cat.open .menu-head-mark::after{transform:rotate(0deg);}
+.menu-cat.open > .menu-head .menu-head-mark::after{transform:rotate(0deg);}
 
 /* collapse/expand. grid-template-rows 0fr -> 1fr animates to the content's
    natural height with no hard-coded max-height and no JS measuring. Browsers
@@ -257,6 +256,7 @@ body.hdr-hidden .site-home, body.hdr-hidden #burger{transform:translateY(calc(-1
 .menu-cat-list{min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:2px; padding-bottom:6px;
   opacity:0; transform:translateY(-6px); transition:opacity .24s ease, transform .28s cubic-bezier(.2,.8,.2,1);}
 .menu-cat.open > .menu-cat-wrap > .menu-cat-list{opacity:1; transform:none;}
+.menu-cat:not(.open) > .menu-cat-wrap > .menu-cat-list{padding-bottom:0;}   /* a closed fold takes no room, so the lines sit evenly */
 .menu-cat-list a{font-family:var(--disp); font-style:italic; font-size:var(--t-h2); line-height:1.12; color:var(--ink); text-decoration:none; transition:opacity .15s ease;}
 .menu-cat-list a:hover, .menu-cat-list a:focus-visible{color:var(--red);}
 /* PHONE MENU TAP TARGETS (3 Nov 2026, axe target-size, menu open at 360 / 390).
@@ -284,9 +284,16 @@ body.hdr-hidden .site-home, body.hdr-hidden #burger{transform:translateY(calc(-1
   .menu-cat-list{transform:none; transition:opacity .24s ease;}
 }
 
-.menu-links{display:flex; flex-direction:column; gap:7px; border-top:1px solid light-dark(rgba(20,20,20,.16),rgba(233,231,226,.22)); padding-top:15px; margin-top:9px;}
-.menu-links a{font-size:var(--t-label); letter-spacing:var(--ls-label); text-transform:uppercase; color:var(--ink); text-decoration:none; padding:6px 0;}   /* padding: 32px rows to tap; colour switches on hover, not animated */
-.menu-links a:hover, .menu-links a:focus-visible{color:var(--red-text);}
+.menu-links{display:flex; flex-direction:column; gap:7px;}
+.menu-links a, .menu-cat-list a.menu-all{font-family:inherit; font-style:normal; font-size:var(--t-label); line-height:inherit; letter-spacing:var(--ls-label); text-transform:uppercase; color:var(--ink); text-decoration:none; padding:6px 0;}   /* padding: a row to tap; colour switches on hover, not animated */
+/* FIVE LINES (Owen, 25 Dec 2026): Projects is a fold like the groups inside it, in the full ink of the lines
+   under it; its list steps in one group space. NTV is its wordmark. */
+.menu-nav{gap:7px;}
+.menu-cat.menu-top > .menu-head{opacity:1;}
+.menu-top > .menu-cat-wrap > .menu-cat-list{gap:7px; padding-left:16px;}
+.menu-top.open > .menu-cat-wrap > .menu-cat-list{padding-bottom:10px;}
+.menu-ntv{display:block; height:13px; width:auto; fill:currentColor;}
+.menu-links a:hover, .menu-links a:focus-visible, .menu-cat-list a.menu-all:hover, .menu-cat-list a.menu-all:focus-visible{color:var(--red-text);}
 
 .page{opacity:.002; transition:opacity 500ms ease;}
 body.ready .page{opacity:1;}
@@ -334,7 +341,6 @@ body.ready #loader{opacity:0; pointer-events:none; visibility:hidden; transition
    block-level child of .cell (the image's own grid column), so it naturally
    never runs wider than the photo it's captioning. */
 figcaption.cap{margin-top:6px; max-width:100%;}
-.ref-cap{display:block; margin-top:8px; font-size:var(--t-label); letter-spacing:var(--ls-label);}
 /* "boxy": both edges flush apart from the last (ragged) line, which aligns
    to whichever edge - image or page margin - this text block is actually
    attached to (2026-07-11: default LEFT, since most text on this site sits
@@ -484,30 +490,33 @@ figcaption.cap{margin-top:6px; max-width:100%;}
   transform:translateY(var(--rh-nudge));
 }
 
-/* footer mirrors the header: logo bottom-left, wordmark centre, hamburger right.
-   The header logo/burger are fixed at --mar-edge from the window edge, but
-   .site-foot lives inside .proj (which is only padded by --mar, half of
-   --mar-edge). Add the missing --mar of padding here so the footer marks line
-   up with the header marks exactly. */
-.site-foot{position:relative; display:flex; align-items:center; justify-content:space-between; margin-top:112px; padding:0 var(--mar) 44px;}
-.foot-home{display:block; width:var(--hdr); height:var(--hdr); text-decoration:none; color:var(--ink);}
-.foot-home svg{width:100%; height:100%; display:block; fill:currentColor;}
-.foot-wordmark{position:absolute; left:50%; transform:translateX(-50%); height:var(--hdr); color:var(--ink); pointer-events:none;}
+/* FOOTER (Owen, 25 Dec 2026): copyright at the left margin, the wordmark in the
+   centre, the links at the right margin; one line from 1081px, stacked and
+   centred under that. The words come from js/menu.js FOOTER NOTE; the links
+   are the site's text links. Project pages place it after <main>, so it carries
+   the whole --mar-edge (the logo's line) itself. */
+.site-foot{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; column-gap:16px; margin-top:112px; padding:0 var(--mar-edge) 44px;}
+.foot-wordmark{grid-column:2; height:var(--hdr); color:var(--ink); pointer-events:none;}
 .foot-wordmark svg{height:100%; width:auto; display:block; fill:currentColor;}
-.foot-burger{width:var(--hdr); height:var(--hdr); background:none; border:0; padding:0; cursor:pointer; color:var(--ink);}
+.foot-note{font-size:var(--t-label); letter-spacing:var(--ls-label); text-transform:uppercase; white-space:nowrap; color:var(--ink-2);}
+.foot-note.fn-r{grid-column:3; justify-self:end; display:flex; gap:20px;}
+.foot-note a{position:relative; color:var(--red-text); text-decoration:none;}
+.foot-note a::after{content:""; position:absolute; inset:-14px -8px;}   /* tap area */
+.foot-note a:hover, .foot-note a:focus-visible, .foot-note a:active{text-decoration:underline; text-decoration-color:var(--red); text-decoration-thickness:1px; text-underline-offset:3px;}
+@media (max-width:1080px){
+  .site-foot{grid-template-columns:1fr; justify-items:center; row-gap:24px;}
+  .foot-wordmark, .foot-note.fn-r{grid-column:1; justify-self:center;}
+  .foot-wordmark{order:-1;}
+  .foot-note.fn-l{order:1;}
+}
+@media (max-width:480px){ .foot-note.fn-r{flex-wrap:wrap; justify-content:center; gap:20px 12px;} }
+@media (max-width:374px){ .foot-note.fn-r{column-gap:7px;} }   /* one row at 360 */
 
-/* The same footer on the .wrap pages (about / contact / materials / 404), where
-   it is a body-level sibling of <main> rather than living inside .proj. Two
-   differences follow from that:
-   1. .proj is already padded by --mar, so .site-foot adds the missing --mar to
-      reach --mar-edge and line its marks up with the fixed header marks. Here
-      there is no outer padding at all, so the full --mar-edge goes on directly.
-   2. .wrap already ends in 120px of bottom padding, so the 110px top margin
-      that suits a project page would leave a 230px hole. */
-.site-foot[data-autofoot]{margin-top:0; padding:0 var(--mar-edge) 48px;}
+/* The same footer on the .wrap pages (about / contact / materials / 404): .wrap
+   already ends in 120px of bottom padding, so no top margin. */
+.site-foot[data-autofoot]{margin-top:0; padding-bottom:48px;}
 /* index.html deliberately has no footer: it does not scroll, and the card dock
    is already pinned along the bottom edge. */
-.foot-burger svg{width:100%; height:100%; display:block; fill:currentColor;}
 
 
 /* frameless figures + aspect ratios */
@@ -896,6 +905,16 @@ html.kbd .cad-stage:has(model-viewer:focus-within)::before{content:""; position:
 .mv-names > span.on{visibility:visible;}
 .mv-vers.wait .mv-names{opacity:.45;}   /* the next model is on its way */
 .mv-say{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+/* HALO's dimmer (24 Dec 2026): the slider of its mechanism graphic, on the control row */
+.mv-dim{display:flex; align-items:center; gap:12px; font-family:var(--body); font-size:var(--t-label); letter-spacing:var(--ls-label); color:var(--ink);}
+.mv-dim[hidden]{display:none;}
+.mv-dim input{-webkit-appearance:none; appearance:none; width:170px; max-width:42vw; height:26px; margin:0; padding:0; cursor:pointer; border-radius:0; touch-action:pan-y;
+  background:linear-gradient(var(--ink),var(--ink)) center/100% 1px no-repeat;}
+.mv-dim input::-webkit-slider-runnable-track{height:26px; background:transparent;}
+.mv-dim input::-moz-range-track{height:26px; background:transparent;}
+.mv-dim input::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:12px; height:12px; margin-top:7px; background:var(--red); border:0; border-radius:0; cursor:pointer;}
+.mv-dim input::-moz-range-thumb{width:12px; height:12px; background:var(--red); border:0; border-radius:0; cursor:pointer;}
+.mv-dim input:focus{outline:0;} .mv-dim input:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
 .mv-sel{padding-right:18px; -webkit-appearance:none; appearance:none;
   background-image:linear-gradient(45deg,transparent 50%,var(--red-text) 50%),linear-gradient(135deg,var(--red-text) 50%,transparent 50%);
   background-position:calc(100% - 6px) calc(50% + 1px),calc(100% - 1px) calc(50% + 1px);
@@ -1148,9 +1167,6 @@ html.kbd .cad-stage:has(model-viewer:focus-within)::before{content:""; position:
      difference), pulled out by the same 7px so the glyph does not move. 44px
      since 3 Nov 2026: it is the only navigation on a phone (was 36px). */
   #burger{display:block; width:44px; height:44px; padding:7px; top:calc(var(--hdr-top) - 7px); right:calc(var(--mar-edge) - 7px);}
-  /* the footer's menu button: the same 44px box, cancelled out of the row by
-     negative margins, so the 30px mark stays exactly where it was */
-  .foot-burger{width:44px; height:44px; padding:7px; margin:-7px;}
   .site-home{left:var(--mar-edge);}
   .proj{padding-top:92px;}
   .scatter{grid-template-columns:repeat(2,1fr);}
@@ -1341,47 +1357,6 @@ html.kbd .cad-stage:has(model-viewer:focus-within)::before{content:""; position:
 @media (max-width:600px){
   /* Read more: text runs the full width instead of a ~170px half column */
   .scatter .cell.proc-note{grid-column:1 / -1 !important;}
-}
-/* footer note: two halves on the wordmark's own line, so the footer is no
-   taller than its three marks. Copyright sits in the MIDDLE of the gap between
-   the logo and the wordmark, the links in the middle of the gap between the
-   wordmark and the burger. Gap centre, from the footer's edge:
-     logo ends at --fe + --hdr, wordmark (5x as wide as tall) starts at
-     50% - 2.5 --hdr, so the middle is 25% + --fe/2 - .75 --hdr. */
-.site-foot{--fe:var(--mar);}
-/* product pages build the footer AFTER <main> (contentinfo landmark, w2 template): out of .proj's --mar padding it carries the whole --mar-edge itself, so every mark sits on the pixel it did inside */
-body > .site-foot:not([data-autofoot]){padding:0 var(--mar-edge) 44px; --fe:var(--mar-edge);}
-.site-foot[data-autofoot]{--fe:var(--mar-edge);}
-.foot-note{position:absolute; top:0; height:var(--hdr); line-height:var(--hdr); white-space:nowrap; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink);}
-.foot-note.fn-l{left:calc(25% + var(--fe) / 2 - var(--hdr) * .75); transform:translateX(-50%);}
-.foot-note.fn-r{right:calc(25% + var(--fe) / 2 - var(--hdr) * .75); transform:translateX(50%);}
-.foot-note a{color:inherit; text-decoration:none; border-bottom:1px solid light-dark(rgba(20,20,20,.35),rgba(233,231,226,.4)); padding-bottom:2px;}
-.foot-note a:hover{color:var(--red-text); border-color:var(--red-text);}
-/* bigger tap area without moving the underline */
-.foot-note a{position:relative;}
-.foot-note a::after{content:""; position:absolute; inset:-9px -4px;}
-.foot-note .sep{margin:0 8px; opacity:.62;}   /* 4.8:1 (was .5) */
-@media (max-width:1040px){ .foot-note{font-size:9px; letter-spacing:.12em;} .foot-note .sep{margin:0 5px;} }
-/* gap too narrow for the text: same centres, one line lower, inside the
-   footer's existing bottom padding (still no added height) */
-@media (max-width:880px){
-  .foot-note{top:calc(var(--hdr) + 5px); height:22px; line-height:22px; font-size:10px;}
-  /* 24px tall links to tap; the underline is drawn by text-decoration here so
-     it stays against the letters instead of at the foot of the taller box */
-  .foot-note a{display:inline-block; line-height:24px; vertical-align:top; border-bottom:0; padding-bottom:0; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; text-decoration-color:light-dark(rgba(20,20,20,.35),rgba(233,231,226,.4));}
-  .foot-note a:hover{text-decoration-color:var(--red-text);}
-}
-/* phones (same point --hdr drops to 30px): left and right edges */
-@media (max-width:600px){
-  .foot-note.fn-l{left:var(--fe); transform:none;}
-  .foot-note.fn-r{right:var(--fe); transform:none;}
-}
-@media (max-width:480px){
-  /* 10px (was 8.5) so it can be read; "Studio" goes at this width (it went at
-     374 before) so the two notes keep clear of each other at 390 */
-  .foot-note{font-size:10px; letter-spacing:.06em;}
-  .foot-note .sep{margin:0 4px;}
-  .foot-note .fn-x, .foot-note .fn-s{display:none;}
 }
 /* touch screens: the info button a 34px hit box (the 15px mark and the line
    it sits on do not move: the extra is padding, cancelled out of the inline
@@ -1647,7 +1622,7 @@ body #home-line span{opacity:1;}   /* 1 since 3 Nov 2026: 9px text needs every b
   .hero-title, .hero-tagline, .hero-aside-btm .desc{padding-left:var(--tin); padding-right:var(--tin);}
   .hero-info{padding-left:var(--tin); padding-right:var(--tin);}
   .hiw-text{padding-left:var(--tmar); padding-right:var(--tmar);}
-  .scatter .proc-note, .scatter .ref-cap{padding-left:var(--tin); padding-right:var(--tin);}
+  .scatter .proc-note{padding-left:var(--tin); padding-right:var(--tin);}
 }
 
 /* PHONE TYPE (Owen, 13 Nov 2026): body 11px (about 38 characters a line at
@@ -1692,21 +1667,17 @@ body #home-line span{opacity:1;}   /* 1 since 3 Nov 2026: 9px text needs every b
   body .hv-btn:hover:not(.active):not(:focus-visible),
   fieldset.ctopic label:hover input:not(:checked) + span{text-decoration:none;}
   .hero-main:hover img, .hero-gallery .gthumb:hover img{transform:translateZ(0);}
-  /* C5: 40px rows in the menu, 44px home marks, the footer burger clear of EMAIL */
+  /* C5: 40px rows in the menu, 44px home mark */
   .menu-cat-list a{padding:9px 0;}
-  .menu-links{gap:0;} .menu-links a{padding:17px 0;}
+  .menu-nav, .menu-links, .menu-top > .menu-cat-wrap > .menu-cat-list{gap:0;} .menu-links a, .menu-cat-list a.menu-all{padding:17px 0;}
   .menu-head{min-height:40px;}
-  .foot-home{position:relative;}   /* 16 Nov: .site-home stays fixed (it was made relative here) */
-  .site-home::after, .foot-home::after{content:""; position:absolute; inset:-7px;}
-  .foot-burger{position:relative; z-index:3;}
+  .site-home::after{content:""; position:absolute; inset:-7px;}
   /* C4: CLOSE in the lightbox is a 44px tap */
   .lb-close{top:5px; padding:17px 12px;}   /* the word stays where it was */
   /* C8: the page does not scroll under the open menu */
   html.menu-open, html.menu-open body{overflow:hidden;}
   #menu-overlay.menu-panel{overscroll-behavior:contain;}
 }
-/* A1: no rule in the menu panel either (13 Nov, no hairlines) */
-.menu-links{border-top:0;}
 /* A7: on short pages the footer sits at the bottom of the window */
 body:has(> main.wrap){display:flex; flex-direction:column; min-height:100vh; min-height:100svh;}
 body:has(> main.wrap) > main.wrap{flex:1 0 auto;}
@@ -1885,7 +1856,14 @@ body.proj-body{ --gut:var(--s1); --gallery-gap:var(--s1); --mar:var(--mar-edge);
 
 /* ---- DIMENSIONS (Owen, 14 Dec 2026): in the spec line, where the size was: "Dimensions:" and the IN and MM
         text links (the TEXT LINKS look). The links take the spec line's own size, so they shrink with it. ---- */
-.hs-dim .dwg-link{font-size:inherit; margin-left:9px;}
+.hs-dim .dwg-link{font-size:inherit; margin-left:9px; position:relative; z-index:3;}   /* above the material links (z-index 2), whose tap areas reach up over this line (24 Dec 2026) */
+/* 24 Dec 2026: a second gallery row stands partly under the model and graphic row. That row's EMPTY boxes let the
+   pointer through, so every gallery photo opens. What is really there (text, graphic, buttons) still answers, and the
+   model turns itself on and off over its own shape (js/project.js). Zero-weight :where(), so any later rule wins. */
+@media (min-width:901px){
+  .cad-hiw, .cad-hiw-model, .cad-hiw-mech, .cad-stage{pointer-events:none;}
+  :where(.cad-hiw-model, .cad-hiw-mech) > :where(:not(.cad-stage)), :where(.cad-stage) :where(a, button){pointer-events:auto;}
+}
 
 /* ---- 4 SECTION HEADINGS (Owen: "they must match the tagline under the title"): How it works,
         Process, Availability, Next project. The declarations are .hero-tagline's own (HERO section);
@@ -1972,6 +1950,27 @@ body.proj-body .desc, body.proj-body .pj-avail p{-webkit-hyphens:manual; hyphens
   .pj-next-cap{grid-column:5 / 13; gap:8px;}     /* half a step: four lines beside a small photo */
   .pj-next-go{margin-bottom:0;}
 }
+
+/* ---- CAPTIONS ON PROCESS PHOTOS (Owen, 24 Dec 2026: "very brief and small 1 sentence", "just on certain process
+        photos"). The one kind of sentence that may sit on a photo: one short sentence, body size, top left, on the
+        chosen Process photos and on the same photos in the viewer; never on the hero or the gallery. .ph-cap covers
+        the photo; the span in it is the text. White on a soft shade that fades out below it, or plain ink where the
+        photo is light there (.on-light, js/project.js "CAPTION TONE"). No box. A cut-out has no ground, so its
+        caption stands under it in the page's ink. The press goes through to the photo. Phone: the small tiles are
+        too narrow for a sentence, so there it shows in the viewer; a "Reference:" caption always shows. ---- */
+.ph-cap{position:absolute; inset:0; z-index:1; display:block; pointer-events:none;}
+.ph-cap>span{display:block; box-sizing:border-box; max-height:100%; padding:10px 12px 30px; background:linear-gradient(rgba(16,16,16,.66),rgba(16,16,16,.5) 55%,rgba(16,16,16,0));
+  font-family:var(--body); font-size:var(--t-body); line-height:var(--lh-body); letter-spacing:0; text-align:left; text-transform:none; -webkit-hyphens:manual; hyphens:manual; color:#fff;}
+.ph-cap.on-light>span{color:#141414; background:none;}
+.fig.cut .ph-cap{position:static;}
+.fig.cut .ph-cap>span{padding:10px 0 0; color:var(--ink); background:none;}
+.scatter .fig>img[data-lb]{cursor:zoom-in;}
+@media (min-width:601px){ .scatter .cell[style*="grid-column:1 /"] .ph-cap>span{padding-left:var(--mar);} }   /* a photo that bleeds to the page edge: its caption stays on the logo's line */
+.lb-cap{position:fixed; inset:auto; z-index:301; opacity:0; transition:opacity .2s ease;}
+.lightbox.imgshow .lb-cap{opacity:1;}
+.lb-cap.lb-under>span{padding:10px 0 0; background:none; color:#eceae5;}
+.lightbox img.lb-cut{background:#fff;}
+@media (max-width:760px){ .scatter .ph-cap:not(.ph-ref){display:none;} .ph-cap>span{padding:7px 8px 24px;} }
 
 /* ============================================================
    DARK MODE (19 Nov 2026, Owen: "make that standard for all pages going forward")

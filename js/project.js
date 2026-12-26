@@ -174,9 +174,13 @@
      run into <span class="em">; a full stop right after it joins the block. plain() takes the marks off
      for anything that is not body text (descriptions for search and sharing). How a key word looks
      (a soft block since 8 Dec 2026) is css/style.css "3 KEY WORDS" and the band script further down:
-     search "THE MARKED BLOCK". */
+     search "THE MARKED BLOCK".
+     OFF since 25 Dec 2026 (Owen: "remove the higlighting text for now. i will revisit iit"): the marks stay in
+     the copy, the words show as plain text. KEY_WORDS = true brings the blocks back. */
+  var KEY_WORDS = false;
   function plain(s){ return (s==null?"":String(s)).replace(/\*\*/g, ""); }
   function em(s){
+    if(!KEY_WORDS) return esc(plain(s));
     return esc(s).replace(/\*\*([^*]+)\*\*([.!?])?/g, function(m, words, stop){ return '<span class="em">' + words + (stop || "") + '</span>'; }).replace(/\*\*/g, "");
   }
   /* SECTION HEADINGS (Owen, 19 Nov 2026): every section heading is set exactly as the tagline under the
@@ -194,6 +198,35 @@
     var map = (p && p.alt) || {};
     var txt = map[src];
     return esc(real(txt) ? txt : p.title);
+  }
+
+  /* CAPTIONS (Owen, 24 Dec 2026: "very brief and small 1 sentence", then "no captions on all photos. just on
+     certain process photos"). One short sentence, by filename, from the `captions` map in js/projects-data.js
+     (master: the product's copy.txt), on the chosen Process photos only, on the page and in the viewer. The
+     hero and the gallery never carry one. It sits at the photo's top left, white or ink by what is under it
+     ("CAPTION TONE" below). */
+  function capText(file){ var c = (p.captions || {})[file]; return real(c) ? c : ""; }
+  function capHTML(file){ var c = capText(file); return c ? '<span class="ph-cap' + (/^Reference:/.test(c) ? ' ph-ref' : '') + '"><span>' + esc(c) + '</span></span>' : ""; }
+
+  /* HOW MANY PHOTOS SHOW (Owen, 24 Dec 2026, evening: "2-3 real images and 2 renders per project ... around 4-6
+     images", then "i wasnt counting hero, and gallery and process are seperatet"; replaces hero plus four of the same
+     morning). The gallery under the hero holds 4 to 6; the hero is not counted. `renders` in js/projects-data.js names
+     the gallery files that are renders or drawings; the rest are photos.
+       both kinds   the first 3 photos and the first 2 renders; if one kind runs short the other tops it up to 4
+       one kind     the first 6 photos, or the first 4 renders (one clean row)
+     Process shows its first 4; a labelled parts photo is a diagram, always shows and is not counted.
+     Everything else opens in the viewer only ("when opened on a photo you can continue scrolling through photos").
+     The order in the data decides which ones show. */
+  var SHOW = { photos:3, renders:2, least:4, onlyPhotos:6, onlyRenders:4, process:4 };
+  function picturesShown(files){          // the gallery files after the hero
+    var isR = function(f){ return (p.renders || []).indexOf(f) >= 0; };
+    var nR = files.filter(isR).length, nP = files.length - nR;
+    if(!nR) return files.slice(0, SHOW.onlyPhotos);
+    if(!nP) return files.slice(0, SHOW.onlyRenders);
+    var r = Math.min(nR, SHOW.renders), ph = Math.min(nP, SHOW.photos);
+    r  += Math.max(0, Math.min(nR - r,  SHOW.least - r - ph));
+    ph += Math.max(0, Math.min(nP - ph, SHOW.least - r - ph));
+    return files.filter(function(f){ return isR(f) ? r-- > 0 : ph-- > 0; });
   }
 
   // material name -> slug, built from js/materials-data.js, so a chip under
@@ -246,13 +279,13 @@
      the first frame) shows; the clip plays when it is opened in the lightbox.
      Everyone else keeps autoplay (decided 2 Nov, Q34). */
   var CLIP_STILL = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  function videoFig(src, ar){
+  function videoFig(src, ar, set){
     var u = img(src), i = -1;
     // reuse an existing slot if this clip is already in the set. That is how
     // the hero video picks up the index reserved for it above (and it keeps a
     // clip that appears in two places from being listed twice).
     for(var k = 0; k < LB.length; k++){ if(LB[k].type === "video" && LB[k].src === u){ i = k; break; } }
-    if(i < 0) i = LB.push({ type:"video", src:u }) - 1;
+    if(i < 0) i = LB.push({ type:"video", src:u, set:set || "gallery" }) - 1;
     /* POSTER: projects/<id>/<clip>-poster.jpg (demo.mp4 -> demo-poster.jpg),
        a still of the first frame, painted before the clip has a frame. Only
        named when js/image-sizes.js lists it (make-image-variants.py found the
@@ -275,12 +308,13 @@
      already decided WHEN they arrive; this decides how big they are. srcAttrs()
      returns "" for any file with no entry in js/image-sizes.js, so a photo
      added before the script is re-run still works, just without the saving. */
-  function figure(src, ar, cut, idxNum, sizes){
+  function figure(src, ar, cut, idxNum, sizes, lb){
     var idx = (idxNum != null) ? '<span class="idx">'+pad(idxNum)+'</span>' : '';
     var attrs = srcAttrs(src, sizes || scatterSizes(6));
     var alt = altFor(src);
-    if(cut) return '<figure class="fig cut">'+idx+'<img src="'+img(src)+'"'+attrs+' alt="'+alt+'" loading="lazy" decoding="async"></figure>';
-    return '<figure class="fig" style="aspect-ratio:'+(ar||"4/3")+'">'+idx+'<img src="'+img(src)+'"'+attrs+' alt="'+alt+'" loading="lazy" decoding="async"></figure>';
+    var opens = (lb != null) ? ' data-lb="'+lb+'" tabindex="0" role="button"' : '';
+    if(cut) return '<figure class="fig cut">'+idx+'<img src="'+img(src)+'"'+attrs+' alt="'+alt+'" loading="lazy" decoding="async"'+opens+'>'+capHTML(src)+'</figure>';
+    return '<figure class="fig" style="aspect-ratio:'+(ar||"4/3")+'">'+idx+'<img src="'+img(src)+'"'+attrs+' alt="'+alt+'" loading="lazy" decoding="async"'+opens+'>'+capHTML(src)+'</figure>';
   }
 
   // a component-spread image with positioned labels. Each label sits at an
@@ -318,7 +352,6 @@
   }
 
   // SCATTER: string = auto-placed (random, stable); object = pinned anchor.
-  // Captions hug the side of the cell nearest the page edge (or sit under it).
   function scatter(items, rnd, opts){
     opts = opts || {};
     return items.map(function(it, i){
@@ -328,9 +361,6 @@
 
       var cut    = (o && o.cut != null) ? !!o.cut : isCut(src);
       var idxNum = (o && o.idx != null) ? (o.idx ? i+1 : null) : (opts.index ? i+1 : null);
-      var noteCap= (opts.notes && real(opts.notes[i])) ? opts.notes[i] : "";
-      var capTxt = (o && real(o.cap)) ? o.cap : noteCap;
-      var capOn  = !!(o && o.capOn) && capTxt && !cut;   // caption sits ON the image
 
       var ar = o && o.ar ? o.ar : null;
       var mt = (o && o.mt != null) ? o.mt : null;
@@ -363,7 +393,6 @@
         else { colStyle = "grid-column:"+start+" / span "+sp+";"; capSide = (start+sp>=11) ? "right" : "left"; spanCols = sp; }
       }
 
-      // captions are no longer shown under process images (removed by request).
       // An image with a `labels` array becomes a component spread instead: the
       // image with positioned, info-icon labels overlaid on it.
       var isSpread = !!(o && o.labels && o.labels.length);
@@ -374,16 +403,12 @@
       var mBleed = /grid-column:\s*1 \/ -1/.test(colStyle||"") ? 12 : null;
       if(mBleed) cellSpan = 12;
       var inner = isSpread ? compSpread(src, o.labels)
-                           : figure(src, ar, cut, idxNum, scatterSizes(cellSpan));
+                           : figure(src, ar, cut, idxNum, scatterSizes(cellSpan), opts.lb ? opts.lb(src) : null);
       // horizontal placement (grid-column) + aspect ratio only; vertical
       // position is handled by the grid's dense auto-flow.
       // has-spread lets the mobile rules give a labelled parts photo the full
       // width; in a 2-column mobile scatter it would otherwise be ~180px wide.
-      // showCap: the one case a process image carries a visible line UNDER it
-      // (never over it): an image that is not the studio's own work, e.g. the
-      // Braun fan shown as FLOW's reference.
-      var refCap = (o && o.showCap && capTxt) ? '<span class="cap ref-cap">'+esc(capTxt)+'</span>' : '';
-      return '<div class="cell cap-'+capSide+(isSpread?' has-spread':'')+'" style="'+colStyle+'">' + inner + refCap + '</div>';
+      return '<div class="cell cap-'+capSide+(isSpread?' has-spread':'')+'" style="'+colStyle+'">' + inner + '</div>';
     }).filter(Boolean);
   }
   // same idea as an image cell, but for the materials note (design-tags row + one lifecycle
@@ -453,10 +478,12 @@
     var d = (typeof IMG_SIZES !== "undefined" && IMG_SIZES[id]) ? IMG_SIZES[id][file] : null;
     return (d && hasTier(d, "md")) ? base + "md/" + file : "";
   }
-  var LB = [{ type:"img", src: img(gal[0]), md: mdFor(gal[0]) }];
-  if(real(p.heroVideo)) LB.push({ type:"video", src: img(p.heroVideo) });
+  /* set (24 Dec 2026): "gallery" (hero, gallery, clips) or "process". One list, so a data-lb number is
+     unique, but the viewer steps and counts inside the set of the photo that was opened. */
+  var LB = [{ type:"img", src: img(gal[0]), md: mdFor(gal[0]), set:"gallery" }];
+  if(real(p.heroVideo)) LB.push({ type:"video", src: img(p.heroVideo), set:"gallery" });
   var galOffset = LB.length;
-  gal.slice(1).forEach(function(s){ LB.push({ type:"img", src: img(s), md: mdFor(s) }); });
+  gal.slice(1).forEach(function(s){ LB.push({ type:"img", src: img(s), md: mdFor(s), set:"gallery" }); });
   var heroSrc = gal[0] || "hero.jpg";
 
   // per-project rhythm seed, still used by the process / aesthetics scatter
@@ -508,7 +535,7 @@
     });
     return cols;
   }
-  var galFiles = gal.slice(1).map(function(g, i){ return { file:g, lb:galOffset + i }; });
+  var galFiles = picturesShown(gal.slice(1)).map(function(g){ return { file:g, lb:galOffset + gal.indexOf(g) - 1 }; });   // the rest: viewer only
   /* PHONE (Owen, 16 Nov (e): "perfectly balanced, no asymmetry or variation
      ... it should match the pc version"): the two phone columns are 7 and 5
      wide (css/style.css .gcols.g75), so the photos differ in size and the
@@ -917,7 +944,7 @@
         // ?v=4 : TRAK birch beta model 2026-12-23. ?v=3 : OMNI GLB stripped of its INK_ outline meshes 2026-11-02 (?v=2: re-exported 2026-08-29 with 512px textures)
         // (1.5MB -> 772KB, ~122MB of GPU texture memory down to ~30MB) under
         // the same filename. Keep in step with MODEL_V in js/menu.js (the next-page warm-up list).
-        '<model-viewer id="mv" data-src="'+img(glbView)+'?v=4" ' +
+        '<model-viewer id="mv" data-src="'+img(glbView)+'?v=5" ' +
           (real(p.modelUSDZ)?'ios-src="'+img(p.modelUSDZ)+'" ':'') +
           'alt="'+esc(mvAlt())+'" camera-controls touch-action="pan-y" ' +
           // camera radius is set as a % of the auto-framing distance so the
@@ -1013,6 +1040,9 @@
           // (an emissive material). A speaker does not get a LIGHT ON button.
           // On / off only (Owen, 2026-10-28: the brightness slider is gone).
           '<button class="mv-btn" data-act="power" aria-pressed="true" hidden>LIGHT</button>' +
+          // HALO only (p.plasma, Owen 24 Dec 2026: "a rendered web model with a dimmin switch"): a dimmer in place of LIGHT,
+          // the same control as in its mechanism graphic. js/plasma.js draws the glow.
+          (p.plasma ? '<label class="mv-dim" hidden><span>DIMMER</span><input type="range" min="0" max="100" value="100" aria-label="Dimmer"></label>' : '') +
         '</div>' +
         /* VIEW IN YOUR SPACE (R1-Q1 default, 3 Nov 2026): the last group of the
            control row, under the stage, never on the render. It used to be a
@@ -1038,7 +1068,7 @@
   var mechFile = p.mechanism || "";
   var mechEl = real(mechFile)
     ? (/\.html?$/i.test(mechFile)
-        ? '<iframe id="mechFrame" class="mech-frame" src="'+img(mechFile)+'?v=37" title="'+esc(p.title)+' mechanism, interactive diagram" loading="lazy" scrolling="no"></iframe>'
+        ? '<iframe id="mechFrame" class="mech-frame" src="'+img(mechFile)+'?v=38" title="'+esc(p.title)+' mechanism, interactive diagram" loading="lazy" scrolling="no"></iframe>'
         : '<figure class="fig cut"><img src="'+img(mechFile)+'" alt="'+esc(p.title)+' mechanism diagram"></figure>')
     : '';
   // p.mechNotes (a numbered list under the intro) isn't part of the Figma
@@ -1052,7 +1082,7 @@
      still received those margins, which collapsed the section and dragged the
      process grid up over the how-it-works text above it. That was the
      "first process image overlaps the last paragraph" bug on every project
-     without a mechanism (NEB, FLOW, HALO). No box, no negative margins,
+     without a mechanism (NEB, FLOW). No box, no negative margins,
      no overlap. The `has-mech` class is what the crop margins key off now,
      so the crop can never apply to a box that has nothing to crop. */
   var graphicInner = mechEl + (real(p.hiwVideo) ? videoFig(p.hiwVideo,"16/9") : '');
@@ -1077,8 +1107,19 @@
 
   // ---------- PROCESS (dense scatter; the writing lives INSIDE it) ----------
   var procImgs = (p.process||[]).filter(keep);
-  var procVidCell = real(p.processVideo) ? '<div class="cell" style="grid-column:2 / 8;margin-top:90px;">'+videoFig(p.processVideo,"16/9")+'</div>' : '';
-  var procImgCells = scatter(procImgs, rnd, {notes:p.processNotes, variant:gVar}); // array of cells
+  var procVidCell = real(p.processVideo) ? '<div class="cell" style="grid-column:2 / 8;margin-top:90px;">'+videoFig(p.processVideo,"16/9","process")+'</div>' : '';
+  /* every Process photo joins the viewer as its own set; the page shows the first four of them, and any
+     labelled parts photo (24 Dec 2026, "HOW MANY PHOTOS SHOW" above) */
+  function procSrc(it){ return (it && typeof it === "object") ? it.src : it; }
+  function isParts(it){ return !!(it && it.labels && it.labels.length); }
+  var procLb = {}, procShown = 0;
+  procImgs.forEach(function(it){
+    var f = procSrc(it);
+    if(isParts(it) || procLb[f] != null) return;
+    procLb[f] = LB.push({ type:"img", src: img(f), md: mdFor(f), set:"process", cut: (it.cut != null) ? !!it.cut : isCut(f) }) - 1;
+  });
+  var procOnPage = procImgs.filter(function(it){ return isParts(it) || ++procShown <= SHOW.process; });
+  var procImgCells = scatter(procOnPage, rnd, { variant:gVar, lb:function(f){ return procLb[f]; } }); // array of cells
   // processText: keep it to TWO short paragraphs (blank line splits them).
   // The first sits at the very TOP of the scatter, right under the mechanism
   // graphic; the second sits at the very BOTTOM, near whatever the last
@@ -1519,28 +1560,16 @@
     document.addEventListener("newo-glb-info", applyArNote);
   })();
 
-  // footer mirrors the header: logo bottom-left, wordmark centre, hamburger right
+  // footer: the wordmark; js/menu.js FOOTER NOTE adds the words either side
   var foot = document.createElement("footer");
   foot.className = "site-foot";
-  foot.innerHTML =
-    '<a class="foot-home" href="index.html" aria-label="Studio NEWO home"></a>' +
-    '<div class="foot-wordmark" role="img" aria-label="NEWO"></div>' +
-    '<button class="foot-burger" aria-label="Open menu"></button>';
-  var hSvg = document.querySelector(".site-home svg");
+  foot.innerHTML = '<div class="foot-wordmark" role="img" aria-label="NEWO"></div>';
   var wSvg = document.querySelector(".site-wordmark svg");
-  var bSvg = document.querySelector("#burger svg");
-  if(hSvg) foot.querySelector(".foot-home").appendChild(hSvg.cloneNode(true));
   if(wSvg) foot.querySelector(".foot-wordmark").appendChild(wSvg.cloneNode(true));
-  if(bSvg) foot.querySelector(".foot-burger").appendChild(bSvg.cloneNode(true));
   /* AFTER <main>, not inside it, so it is the page's contentinfo landmark
-     (score round 1, a11y). Inside, .proj's --mar padding plus the footer's own
-     --mar made --mar-edge; out here the footer carries the whole --mar-edge
-     itself, and --fe follows (the foot-note maths), so every mark sits on
-     exactly the pixel it did inside. The rule is in css/style.css (body > .site-foot). */
+     (score round 1, a11y). Out here it carries the whole --mar-edge itself
+     (css/style.css "FOOTER"). */
   content.insertAdjacentElement("afterend", foot);
-  // the footer burger opens the same top-right dropdown as the header burger;
-  // js/menu.js wires both via a delegated listener, nothing to bind here.
-
   // the full-width mechanism reports its own height from inside the iframe
   var mechFrame = document.getElementById("mechFrame");
   if(mechFrame){
@@ -1657,7 +1686,8 @@
       glbInfo = info;
       if(info){
         if(info.explode && exBtn) exBtn.hidden = false;
-        if((info.lamp || p.modelLight === true) && pwrBtn){
+        if(p.plasma && dimEl) dimEl.hidden = !info.lamp;
+        else if((info.lamp || p.modelLight === true) && pwrBtn){
           pwrBtn.hidden = false; pwrBtn.classList.add("active"); pwrBtn.setAttribute("aria-pressed", "true");
         }
         if(sel && info.variants.length > 1 && !(p.variants || []).length){
@@ -2526,6 +2556,10 @@
     /* DRAWING VIEW removed (Owen, 2026-10-28). Pipeline GLBs still carry the
        WEB_Ink linework material; it is exported invisible, so it never shows. */
 
+    var dimEl = stage.querySelector(".mv-dim"), plasma = null;      // HALO's glow (js/plasma.js)
+    var plasmaJs = !p.plasma ? null : new Promise(function(ok){
+      var s = document.createElement("script"); s.src = "js/plasma.js?v=1"; s.onload = s.onerror = ok; document.head.appendChild(s);
+    });
     var emis = [], emis0 = [], exReset = null;   // emis0: each one's own glow (never "base": that is the page's folder)
     mv.addEventListener("load", function(){
       if(exReset) exReset();          // another version came in: closed, nothing kept from the last one
@@ -2559,7 +2593,8 @@
       var lampOn = true, level = 0.8;     // the glow it always had at the slider's default
       function applyLamp(){
         var v = lampOn ? level : 0;
-        if(emis.length){ emis.forEach(function(m,i){ var b=emis0[i]; try{ m.setEmissiveFactor([b[0]*v,b[1]*v,b[2]*v]); }catch(e){} }); }
+        if(emis.length){ emis.forEach(function(m,i){ var b=emis0[i]; try{ m.setEmissiveFactor([b[0]*v,b[1]*v,b[2]*v]);
+          if(p.plasma && /^WEB_Gas/.test(m.name)) m.pbrMetallicRoughness.setBaseColorFactor([1, 0.3, 0.08, 0.28*v]); }catch(e){} }); }
         else { mv.exposure = 0.3 + 1.1*v; }   // fallback: dim the whole scene
       }
       /* A fixed "LIGHT" label with aria-pressed (Owen, 16 Nov 2026, review Q9;
@@ -2570,6 +2605,22 @@
       // p.modelLight:true forces the switch on for a lamp whose emissive
       // material could not be read (it then dims the whole scene instead).
       var hasLamp = emis.length > 0 || p.modelLight === true;
+      if(p.plasma && dimEl){                                 // the dimmer: the gas itself, or its plain materials if plasma.js cannot run
+        var dimIn = dimEl.querySelector("input");
+        var dimTo = function(jump){ level = +dimIn.value / 100; if(plasma) plasma.level(level, jump); else if(settled) applyLamp(); };
+        var settled = false;     // until plasma.js has loaded or failed, the slider only keeps its place: dimming the plain materials first would spoil the glow
+        dimEl.hidden = !hasLamp; hasLamp = false;
+        dimIn.oninput = function(){ dimTo(false); };
+        if(plasma) plasma.stop(); plasma = null;
+        plasmaJs.then(function(){
+          // measured with the globe on its coil, even if EXPLODED VIEW was pressed while plasma.js was on its way
+          var at = mv.currentTime || 0; settled = true;
+          try { if(at) mv.currentTime = 0; plasma = window.NEWO_PLASMA && window.NEWO_PLASMA.attach(mv, mvScene()); } catch(e){ plasma = null; try { console.warn("plasma.js:", e); } catch(e2){} }
+          if(at) try { mv.currentTime = at; } catch(e){}
+          if(plasma) plasma.moved();
+          dimTo(true);
+        });
+      }
       if(hasLamp && pwrBtn){
         pwrBtn.hidden = false;
         pwrBtn.onclick = function(){ setPwr(!lampOn); };
@@ -2668,6 +2719,7 @@
             var e = k < .5 ? 2*k*k : -1 + (4 - 2*k)*k;
             var t = from + (to - from) * e;
             try { mv.currentTime = t; } catch(err){}
+            if(plasma) plasma.moved();      // the globe lifts off the coil: the gas goes out
             exT = dur ? t / dur : 0;
             exCamera(exT, true);            // the zoom moves with the parts
             if(k < 1) raf = requestAnimationFrame(step);
@@ -3116,13 +3168,54 @@
   // re-deals its columns and the thumb elements are replaced.
   var bindLightbox = function(){};
 
+  /* ---------- CAPTION TONE (24 Dec 2026) ----------
+     White on a soft shade (css/style.css "CAPTIONS ON PROCESS PHOTOS"), unless the photo is light everywhere
+     under the words: then plain ink. The patch under the words is drawn into a tiny canvas and its lightness
+     read; ink needs 4.5:1 against the darkest part of it. Read again when a photo loads (a finish swaps it)
+     and when the window changes. On a cut-out the caption is on the page. Where the pixels cannot be read it
+     stays white on its shade. */
+  function capTone(im, cap){
+    if(!cap || !im.naturalWidth || im.closest(".fig.cut")) return;
+    if(im.classList.contains("lb-cut")){ cap.classList.remove("on-light"); return; }
+    try {
+      var b = { w:im.offsetWidth, h:im.offsetHeight }, nw = im.naturalWidth, nh = im.naturalHeight;
+      var fit = getComputedStyle(im).objectFit === "cover" ? Math.max : Math.min, k = fit(b.w / nw, b.h / nh);
+      var ox = (b.w - nw * k) / 2, oy = (b.h - nh * k) / 2;
+      var rg = document.createRange(); rg.selectNodeContents(cap.firstElementChild);
+      var tr = rg.getBoundingClientRect(), z = (im.getBoundingClientRect().width / b.w) || 1;   // z: the picture drawn at a scale
+      var cw = Math.min(tr.width / z + 24, b.w), ch = Math.min(tr.height / z + 20, b.h);
+      if(!tr.width || !ch) return;
+      var c = document.createElement("canvas"); c.width = 48; c.height = 12;
+      var g = c.getContext("2d", { willReadFrequently:true });
+      g.drawImage(im, (0 - ox) / k, (0 - oy) / k, cw / k, ch / k, 0, 0, 48, 12);
+      var px = g.getImageData(0, 0, 48, 12).data, L = [];
+      function lin(v){ v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
+      for(var i = 0; i < px.length; i += 4) L.push(.2126 * lin(px[i]) + .7152 * lin(px[i + 1]) + .0722 * lin(px[i + 2]));
+      L.sort(function(a, z){ return a - z; });
+      var dark = L[Math.floor(L.length * .01)];
+      cap.classList.toggle("on-light", (dark + .05) / .057 >= 4.5);   // .057: ink #141414 + .05
+    } catch(e){}
+  }
+  (function(){
+    function all(){ content.querySelectorAll(".ph-cap").forEach(function(c){ var im = c.parentNode.querySelector("img"); if(im && im.complete) capTone(im, c); }); }
+    content.addEventListener("load", function(e){            // load does not bubble: caught on the way down, so rebuilt thumbs count too
+      var t = e.target, c = t.tagName === "IMG" && t.parentNode.querySelector(":scope > .ph-cap");
+      if(c) capTone(t, c);
+    }, true);
+    all();
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(all).catch(function(){});
+    var t = 0; window.addEventListener("resize", function(){ clearTimeout(t); t = setTimeout(all, 200); }, { passive:true });
+  })();
+
   // ---------- LIGHTBOX: click the hero image or any gallery thumb to open a
   // near-fullscreen viewer. data-lb="N" on each <img> indexes into `gal`
   // (gal[0] is the hero, gal[1..] are the thumbs, same order they're built in
-  // above), so the viewer always cycles the FULL project gallery regardless
-  // of which image was clicked first. ----------
+  // above); Process photos follow. The viewer cycles the whole set (gallery or
+  // Process) of the photo that was opened, the ones not shown on the page included. ----------
   (function(){
-    var items = LB;                       // images AND videos, one shared set
+    var items = LB;                       // images AND videos, one list; the viewer stays inside one `set` of it
+    var lbCap = document.getElementById("lbCap");
+    function setOf(i){ var s = (items[i] || {}).set, a = []; items.forEach(function(it, k){ if(it.set === s) a.push(k); }); return a; }
     if(!items.length) return;
     var lb = document.getElementById("lightbox");
     var lbImg = document.getElementById("lbImg");
@@ -3134,7 +3227,7 @@
     var cur = 0, lastFocus = null;
 
     function render(){
-      var it = items[cur];
+      var it = items[cur], inSet = setOf(cur), at = inSet.indexOf(cur) + 1, of = inSet.length;
       var isVid = it.type === "video";
       // swap which element is live, and always stop the video when leaving it -
       // otherwise its audio/decoding carries on behind a photo
@@ -3151,12 +3244,19 @@
         lbImg.src = VPATH((it.md && window.innerWidth <= 760) ? it.md : it.src);
         /* the photo's own description, not just its position in the set */
         var file = String(it.src).split("/").pop();
+        lbImg.classList.toggle("lb-cut", !!it.cut);   // a cut-out has no ground of its own: white, as on the page
         var d = VALT(file, (p.alt || {})[file]);   // a finish's own description, when it has one
-        lbImg.alt = (d ? d : p.title) + " (" + (cur+1) + " of " + items.length + ")";
+        lbImg.alt = (d ? d : p.title) + " (" + at + " of " + of + ")";
       }
-      lbCount.textContent = (cur+1<10?"0":"")+(cur+1) + " / " + (items.length<10?"0":"")+items.length;
-      lbPrev.disabled = items.length < 2;
-      lbNext.disabled = items.length < 2;
+      lbCap.firstElementChild.textContent = (isVid || it.set !== "process") ? "" : capText(String(it.src).split("/").pop());
+      lbCount.textContent = pad(at) + " / " + pad(of);
+      lbPrev.disabled = of < 2;
+      lbNext.disabled = of < 2;
+      /* the photos either side, fetched ahead so a scroll through the set does not wait on each one */
+      if(!isVid && of > 1) [1, -1].forEach(function(d){
+        var n = items[inSet[(at - 1 + d + of) % of]];
+        if(n.type === "img") new Image().src = VPATH((n.md && window.innerWidth <= 760) ? n.md : n.src);
+      });
       placeArrows();
     }
     /* ARROWS INSIDE THE PICTURE (Owen, 16 Nov (e): "should match other arrows
@@ -3171,12 +3271,23 @@
       var el = lbVid.hidden ? lbImg : lbVid, r = el.getBoundingClientRect();
       /* the picture's box without the .98 scale it fades in from */
       var w = el.offsetWidth, h = el.offsetHeight;
+      lbCap.style.visibility = (w && h && lbCap.textContent) ? "" : "hidden";
       if(!w || !h){ lbPrev.style.left = lbNext.style.right = lbPrev.style.top = lbNext.style.top = ""; return; }
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       var IN = window.innerWidth <= 640 ? 12 : 20;
       lbPrev.style.left = Math.round(cx - w / 2 + IN) + "px";
       lbNext.style.right = Math.round(window.innerWidth - (cx + w / 2) + IN) + "px";
       lbPrev.style.top = lbNext.style.top = Math.round(cy) + "px";
+      /* the caption: laid over the picture, its text at the top left */
+      lbCap.style.left = Math.round(cx - w / 2) + "px";
+      lbCap.style.top = Math.round(cy - h / 2) + "px";
+      lbCap.style.width = Math.round(w) + "px"; lbCap.style.height = Math.round(h) + "px";
+      /* a cut-out or a drawing: under the picture, as on the page (on it, the words crossed the lines) */
+      var under = lbVid.hidden && lbImg.classList.contains("lb-cut");
+      lbCap.classList.toggle("lb-under", under);
+      if(under){ lbCap.style.top = Math.round(cy + h / 2) + "px"; lbCap.style.height = "auto"; }
+      if(!lbVid.hidden || !lbImg.complete) return;
+      capTone(lbImg, lbCap);
     }
     lbImg.addEventListener("load", placeArrows);
     lbVid.addEventListener("loadedmetadata", placeArrows);
@@ -3250,6 +3361,8 @@
     function drawn(el){                       /* the picture's own rectangle inside its box (the hero is object-fit:contain) */
       var r = el.getBoundingClientRect(), nw = el.naturalWidth, nh = el.naturalHeight;
       if(!nw || !nh || r.width < 2 || r.height < 2) return null;
+      /* a Process photo cropped to its box, or a cut-out with no ground: no flight (it would jump), the plain fade */
+      if(el.closest(".fig") && (el.closest(".fig.cut") || Math.abs((r.width / r.height) / (nw / nh) - 1) > .02)) return null;
       var k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
       return { left:r.left + (r.width - w) / 2, top:r.top + (r.height - h) / 2, width:w, height:h };
     }
@@ -3302,8 +3415,8 @@
       return true;
     }
     function open(i, from){
-      endFly(true);
-      cur = ((i % items.length) + items.length) % items.length;
+      endFly(true); clearTimeout(stepT); clearTimeout(closeT);
+      cur = i;
       lastFocus = document.activeElement;
       render();
       lb.classList.add("open");
@@ -3315,7 +3428,7 @@
       lbClose.focus();
     }
     function close(){
-      endFly(true);
+      endFly(true); clearTimeout(stepT);
       /* fly back to the tile, when the picture on show has a tile on screen */
       var back = null;
       if(!RM.matches && !lbImg.hidden && lbImg.complete && lbImg.naturalWidth && lb.classList.contains("imgshow")){
@@ -3338,14 +3451,17 @@
       unlockScroll();
       // never leave a video playing behind a closed overlay
       lbVid.pause(); lbVid.removeAttribute("src");
-      setTimeout(function(){ lb.classList.remove("open"); }, 220);
+      closeT = setTimeout(function(){ lb.classList.remove("open"); }, 220);
       if(!back) focusBack();
     }
+    var stepT = 0;                            /* a step draws its photo 120 ms on; closing or opening in that time cancels it */
+    var closeT = 0;                           /* the fade out of a close; opening again in that time cancels it */
     function step(d){
-      endFly(true);
+      if(!lb.classList.contains("show") || setOf(cur).length < 2) return;   // closing, or nothing to step to
+      endFly(true); clearTimeout(stepT);
       lb.classList.remove("imgshow");
-      cur = ((cur + d) % items.length + items.length) % items.length;
-      setTimeout(function(){ render(); lb.classList.add("imgshow"); }, 120);
+      var a = setOf(cur); cur = a[(a.indexOf(cur) + d + a.length) % a.length];
+      stepT = setTimeout(function(){ render(); lb.classList.add("imgshow"); }, 120);
     }
 
     /* Exposed so the gallery can rewire itself: when the column count changes
@@ -3364,8 +3480,9 @@
           var it = items[n] || {}, d = el.getAttribute("alt") || "";
           // the hero's clip is named for what it is (review 14 Nov E11)
           var kind = it.type !== "video" ? "photo" : (el.closest && el.closest(".hero-vid") ? "demo video" : "video");
-          el.setAttribute("aria-label", "Open " + kind + " " +
-            (n + 1) + " of " + items.length + (d ? ", " + d : ""));
+          var a = setOf(n);
+          el.setAttribute("aria-label", "Open " + (it.set === "process" ? "process " : "") + kind + " " +
+            (a.indexOf(n) + 1) + " of " + a.length + (d ? ", " + d : ""));
         }
         el.addEventListener("click", function(e){
           e.preventDefault();
@@ -3392,11 +3509,31 @@
     lb.addEventListener("touchend", function(e){
       if(!sw || !lb.classList.contains("open")) return;
       var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y; sw = null;
-      if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){ if(items.length > 1) step(dx < 0 ? 1 : -1); }
+      if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){ if(setOf(cur).length > 1) step(dx < 0 ? 1 : -1); }
       else if(dy > 80 && dy > Math.abs(dx) * 1.5) close();
     }, { passive:true });
+    /* SCROLL (Owen, 24 Dec 2026: "when opened on a photo you can continue scrolling through photos"): the
+       wheel or a two-finger scroll steps through the set, down or right for the next one. One step a gesture:
+       a trackpad goes on sending ever smaller events as it glides, so the next step waits until they stop (a
+       160 ms gap); a wheel kept turning sends them at full strength, and steps again after 900 ms. Pinch zoom
+       (ctrl + wheel) is left alone. */
+    var whAt = 0, whStep = -9999, whSum = 0, whTop = 0;   // whTop: the strongest event of this gesture
+    lb.addEventListener("wheel", function(e){
+      if(!lb.classList.contains("open") || e.ctrlKey) return;
+      e.preventDefault();
+      if(!lb.classList.contains("show")) return;             // closing: still on screen for a moment
+      if(setOf(cur).length < 2) return;
+      var now = e.timeStamp, d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if(e.deltaMode === 1) d *= 16; else if(e.deltaMode === 2) d *= 400;
+      if(now - whAt > 160){ whSum = 0; whTop = 0; whStep = -9999; }
+      whAt = now; whTop = Math.max(whTop, Math.abs(d));
+      if(whStep > 0 && (now - whStep < 900 || Math.abs(d) < whTop * .9)) return;
+      whSum += d;
+      if(Math.abs(whSum) < 30) return;
+      step(whSum > 0 ? 1 : -1); whStep = now; whSum = 0;
+    }, { passive:false });
     document.addEventListener("keydown", function(e){
-      if(!lb.classList.contains("open")) return;
+      if(!lb.classList.contains("show")) return;
       if(e.key === "Escape") close();
       else if(e.key === "ArrowLeft") step(-1);
       else if(e.key === "ArrowRight") step(1);

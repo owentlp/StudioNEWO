@@ -9,7 +9,7 @@
 
    IMAGE SETS (drop real files in projects/<name>/, keep the names):
      gallery[]     hero gallery, first item is the opening hero image
-     process[]     labelled process scatter (processNotes captions them) -
+     process[]     labelled process scatter (captions{} captions them) -
                    this is the ONLY scatter section project.html renders. All
                    hand-positioned photos (fabrication steps AND finished/
                    aesthetic shots alike) belong in this one array.
@@ -38,9 +38,16 @@
                                               image hangs off the page like
                                               TRAK's LED photo in the Figma)
         cut   : true / false                (force cut-out; else read .png)
-        cap   : "caption text"             (micro caption under it)
-        capOn : true                        (sit that caption ON the image)
+        (cap, capOn and showCap are gone since 24 Dec 2026: a photo's caption is in `captions`, below)
         idx   : true                        (show the [NN] index number)
+
+   WHAT SHOWS (Owen, 24 Dec 2026, evening: "2-3 real images and 2 renders per project ... around 4-6 images").
+   The gallery under the hero holds them; the hero is not counted (Owen, the same evening). renders[] names the files in gallery[] that are renders or drawings; every other one is
+   a photo. A page with both shows the first 3 photos and the first 2 renders, and tops up to 4 pictures if
+   one kind runs short. A page with only one kind shows the first 6 photos, or the first 4 renders (one clean row). Process
+   shows its first 4. The rest of each list opens in the viewer only, in this order. To change which ones
+   show, change the order (js/project.js "HOW MANY PHOTOS SHOW"). captions{} holds one short sentence, by filename, set ON the photo: only the
+   Process photos that need a word. Hero and gallery photos never have one.
 
    TEXT FIELDS
         KEY WORDS (19 Nov 2026)  two asterisks each side of the words to mark, **like this**,
@@ -221,10 +228,10 @@ const PROJECTS = {
     teaser:    "A light that responds to your presence.",
     summary:   "The light switch has barely changed in over a century. TRAK replaces it with **spatial awareness**. The lamp tracks movement within a room, brightening as you approach, dimming as you walk away and turning off when you leave.",
     summaryMore:"",
-    materials: "Cherry, frosted glass, aluminum, electronics",
+    materials: "Cherry, birch plywood, frosted glass, aluminum, electronics",
     lifecycle: "The base, shade and chassis pull apart. Each can be **repaired, upgraded or recycled** on its own.",
     designTags:["Designed for disassembly", "Repairable"],
-    size:      "4 in dia x 9.5 in tall",
+    size:      "3 1/8 in dia x 9 7/16 in tall",
     price:     "",
     variants:  [],
     /* ALT TEXT. What each photo actually shows, for screen readers and for
@@ -249,7 +256,13 @@ const PROJECTS = {
       "scatter-05.webp": "TRAK separated into its three main parts: the frosted glass shade, the turned cherry cap and the LED cylinder on its cherry base",
       "scatter-06.jpg": "TRAK lit low in a dark room, the lamp's ambient glow reflected across the floor"
     },
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg", "gallery-06.jpg", "gallery-07.jpg", "gallery-08.jpg"],
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-02.webp": "The circuit was tested on a breadboard.",
+      "scatter-03.jpg": "The first lamp: cap and base in laminated cherry."
+    },
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-05.jpg", "gallery-02.jpg", "gallery-06.jpg", "gallery-08.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-07.jpg"],   // 24 Dec 2026, GUESS: in a room, close on the LEDs, lit blue, then the birch beta lit and its base
+    renders:   ["gallery-06.jpg", "gallery-07.jpg", "gallery-08.jpg"],
     heroVideo: "demo.mp4",
     galleryVideo: "",
     model:     "model.glb",
@@ -276,13 +289,13 @@ const PROJECTS = {
         { t:"Microcontroller", x:1,  y:49, name:"ESP32-S3 Mini", spec:"Dual-core MCU with Wi-Fi and Bluetooth. Runs the firmware: reads the radar and the dial and drives the LED matrix." },
         { t:"Dial",            x:1,  y:74, name:"EC11 rotary encoder", spec:"Rotate to dim, push to switch power and modes. 20 detents per turn." }
       ] },
-      { src:"scatter-03.jpg",  bleed:"right", span:4, ar:"3/4", mt:60, cap:"Cherry, laminated and cut" },
-      { src:"scatter-05.webp", col:"1 / 7",           cut:true, mt:80,  cap:"Exploded view" },
-      { src:"scatter-06.jpg",  bleed:"right", span:6, ar:"3/2", mt:90, cap:"Lit", capOn:true }
+      { src:"scatter-03.jpg",  bleed:"right", span:4, ar:"3/4", mt:60 },
+      { src:"scatter-05.webp", col:"1 / 7",           cut:true, mt:80 },
+      { src:"scatter-06.jpg",  bleed:"right", span:6, ar:"3/2", mt:90 }
     ],
     processNotes:[],
     processText:"The aim was to use current sensor technology to change how people interact with light: **past the on/off switch, and without a smart-home system**.",
-    processMore:"The design hinges on the RD-03D millimetre-wave radar, which **senses through the housing**, so the form needed no window for it. The hardest compromise was fitting the electronics inside the form. Form follows function in the studio, so the electronic chassis was built first. The final proportions were set by the frosted glass shade available during prototyping.",
+    processMore:"The design hinges on the RD-03D millimetre-wave radar, which **senses through the housing**, so the form needed no window for it. The hardest compromise was fitting the electronics inside the form. Form follows function in the studio, so the electronic chassis was built first. The first lamp took its proportions from the frosted glass shade available during prototyping.",
     processBottomMore:"",
     processVideo: "",
     v2:        "V2 moves the electronics into one core that drops into different housings.",
@@ -319,6 +332,8 @@ const PROJECTS = {
       "gallery-01.jpg": "Detail of OMNI's upward-firing driver and the sand-cast aluminum diffuser cone suspended beneath the purpleheart top plate",
       "gallery-02.jpg": "OMNI from a low angle, the gap between cabinet and top plate revealing the driver firing up into the diffuser cone",
       "gallery-03.jpg": "The OMNI speaker on a wooden cabinet beside a window, showing its proportions in a room",
+      "gallery-05.jpg": "Render of two OMNI speakers standing on a pale ledge in window sunlight, both purpleheart cabinets turned to three quarters",
+      "gallery-06.jpg": "Close render of OMNI: the black diffuser cone pointing down at the driver, between two aluminum standoffs",
       "gallery-04.jpg": "OMNI photographed square on, the purpleheart grain running across the solid hardwood speaker cabinet",
       "hero.jpg": "The OMNI omnidirectional speaker: a solid purpleheart cabinet with a floating top plate on machined aluminum standoffs",
       "scatter-01.jpg": "Purpleheart cabinet blanks for OMNI on the workbench beside a mallet and hand tools",
@@ -327,7 +342,13 @@ const PROJECTS = {
       "scatter-04.jpg": "A machined aluminum diffuser cone beside a raw sand casting on the metal shop bench",
       "scatter-05.jpg": "An assembled OMNI prototype, purpleheart cabinet and top plate mounted on their aluminum standoffs"
     },
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg"],   // keep at 4 thumbnails: the 3D model and mechanism are laid out against the gallery columns
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-03.jpg": "Two cones, raw from the mould.",
+      "scatter-02.jpg": "The sand mould, opened after the pour."
+    },
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg", "gallery-06.jpg", "gallery-02.jpg"],   // 24 Dec 2026, GUESS: gallery-05 = render 22 (the pair, until there is a photo of both), 06 = render 07 L07 (cone over the driver); AU01_OMNI/03_Renders/Web
+    renders:   ["gallery-05.jpg", "gallery-06.jpg"],
     heroVideo: "",
     galleryVideo: "",
     model:     "",
@@ -342,10 +363,10 @@ const PROJECTS = {
     process:   [
       /* 2026-10-02 image pass: scatter-04 (parts lying on a scrap pile) cut.
          Captions are not displayed; they are kept true to the image anyway. */
-      { src:"scatter-01.jpg", bleed:"left", span:6, ar:"4/3", mt:0, cap:"Cabinet blanks" },
-      { src:"scatter-03.jpg", col:"8 / 13",           mt:70,  cap:"Cast, before trimming" },
-      { src:"scatter-05.jpg", col:"2 / 7",            mt:90,  cap:"Assembled, second cabinet behind" },
-      { src:"scatter-02.jpg", bleed:"right", span:5, ar:"4/3", mt:40,  cap:"The mould, opened" }
+      { src:"scatter-01.jpg", bleed:"left", span:6, ar:"4/3", mt:0 },
+      { src:"scatter-03.jpg", col:"8 / 13",           mt:70 },
+      { src:"scatter-05.jpg", col:"2 / 7",            mt:90 },
+      { src:"scatter-02.jpg", bleed:"right", span:5, ar:"4/3", mt:40 }
     ],
     processNotes:[],
     processText:"The starting point was the Bang & Olufsen BeoLab 5 and its acoustic lens. The goal was the same geometry in raw materials, cast and machined in the studio, at a fraction of the cost.",
@@ -358,8 +379,7 @@ const PROJECTS = {
 
   "neb": {
     objects:   true,
-    // 23 Dec 2026 (Owen: "Fix and publish"): sheets off, they show the canvas sling version, not this chair. Back on with a correct sheet:
-    // drawings:  { mm:"NEB_dimensions_mm.pdf", inch:"NEB_dimensions_in.pdf" },   // 8 Dec 2026 (SE01_NEB/02_Drawings/Customer, SE01.2 beta 2 sheets, DRAFT)
+    drawings:  { mm:"NEB_dimensions_mm.pdf", inch:"NEB_dimensions_in.pdf" },   // 24 Dec 2026: on again, sheets of the chair shown (SE01_NEB/02_Drawings/Customer, SE01.1 alpha, DRAFT)
     title:     "NEB",
     kind:      "flat-pack lounge chair",
     made:      true,                   // 8 Dec 2026: built, so it shows Availability (opt-in)
@@ -374,7 +394,7 @@ const PROJECTS = {
     materials: "Birch plywood, hardwood dowels, foam",
     lifecycle: "The chair unscrews back to flat panels and dowels, so any single part can be replaced on its own.",
     designTags:[],
-    size:      "24 x 24 x 24 in (assembled)",
+    size:      "27 13/16 x 30 x 27 15/16 in (706 x 762 x 710 mm) assembled",
     price:     "",
     variants:  [],
     /* ALT TEXT. What each photo actually shows, for screen readers and for
@@ -396,6 +416,7 @@ const PROJECTS = {
       "gallery-16.jpg": "Render of the NEB alpha prototype at three quarters on a pale ground, the red cushions between the birch plywood panels",
       "gallery-17.jpg": "Render detail of the NEB alpha prototype: two end caps on the side panel, the plywood edge beside the red cushion",
       "gallery-18.jpg": "Render detail of the NEB alpha prototype: two plywood end caps on the panel face, each held by a flush hex screw",
+      "gallery-19.jpg": "Render of the NEB alpha prototype laid out flat from above: two drilled plywood side panels, two red cushions, seven dowels and fourteen end caps",
       "gallery-21.jpg": "Close-up render of the NEB alpha prototype: hardwood dowels crossing the red back cushion to meet the side panel",
       "gallery-22.jpg": "Close-up render of the NEB alpha prototype: the plywood panel edge, an end cap and the weave of the red cushion",
       "gallery-23.jpg": "Close-up render of the NEB alpha prototype: the seam of the red seat cushion above a hardwood dowel",
@@ -410,7 +431,13 @@ const PROJECTS = {
       "scatter-05.jpg": "Technical drawings for NEB: exploded assembly with its seven dowels, and dimensioned elevations",
       "scatter-06.png": "CAD render of the finished NEB flat-pack lounge chair with red cushions and a hardwood frame",
       "scatter-07.png": "CAD elevations of NEB in front, side and exploded views",
+      "scatter-09.jpg": "NEB point drawing: the edges of the CAD model set out as dots, the cushions lifted off and the seven dowels and their end caps pulled out of the side panels",
       "scatter-08.jpg": "Close detail of Baltic birch plywood, showing the face grain and the sanded edge"
+    },
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-01.jpg": "The whole frame, laid out in parts.",
+      "scatter-09.jpg": "The CAD model, drawn as points."
     },
     /* gallery-05 cut 2026-10-02: near duplicate of gallery-02, and the orphan thumbnail.
        22 Dec 2026: the alpha render finals follow the July photos (SE01_NEB/03_Renders/Web, copied as they are):
@@ -424,20 +451,21 @@ const PROJECTS = {
        HERO: the photo stays (Owen 5 Dec: the page keeps Prototype 01 with its photos; GUESS for him to confirm).
        To make render 01 the hero, replace the array on the next line with the one on the line after it (no "gallery" label
        there on purpose: tools/make-project-pages.py reads the first such label, comments included). */
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-03.jpg", "gallery-11.jpg", "gallery-12.jpg"],
+    gallery:   ["hero.jpg", "gallery-04.jpg", "gallery-03.jpg", "gallery-01.jpg", "gallery-19.jpg", "gallery-12.jpg", "gallery-11.jpg"],   // 24 Dec 2026, GUESS: close on the end caps, packed flat, the bare frame, then the flat-pack render 30 (Owen's pick A) and the front render 12
+    renders:   ["gallery-11.jpg", "gallery-12.jpg", "gallery-19.jpg"],
  // render 01 as hero:   ["gallery-11.jpg", "hero.jpg", "gallery-01.jpg", "gallery-03.jpg", "gallery-12.jpg"],
     heroVideo: "",
     galleryVideo: "",                   // 23 Dec 2026: turntable.mp4 taken off (Owen: "remove the rotating shot"); file in _backup_originals/2026-12-23_neb_turntable_off
     model:     "",
     modelRender: "modelrender.glb",     // 22 Dec 2026: from SE01_NEB/03_Renders/Web/model.glb (alpha, floats, explode)
     modelV2:   "",
-    mechanism: "",
+    mechanism: "mechanism.html",        // 24 Dec 2026: flat stack to chair; master in SE01_NEB/06_Graphics
     hiwVideo:  "",                      // 22 Dec 2026: explode.mp4 taken off (Owen: the 3D model shows the explode); file in _backup_originals (see gallery note)
     howItWorks:"Two Baltic birch plywood side panels lock onto seven shouldered hardwood dowels. Hex screws pull the panels against the shoulders and clamp the frame under tension, so it needs no glue and no hidden brackets.",
     howItWorksMore:"A low-back lounge chair for a living room, patio or office. The same two panels and seven dowels can be cut in other plywood and hardwood grades, so one design covers a range of prices.",
     components: [],
     process:   [
-      { src:"scatter-01.jpg", col:"1 / 6",                     mt:0,   cap:"Parts, laid out" },
+      { src:"scatter-01.jpg", col:"1 / 6",                     mt:0 },
       /* scatter-02.jpg removed 2026-09-16: it was byte-identical to gallery-05.jpg
          (and to the unreferenced gallery-06.jpg), so the same shot of the dowel
          frame appeared twice on one page. It stays in the gallery, where it
@@ -446,9 +474,9 @@ const PROJECTS = {
          scatter-06.png (CAD render with a fake dark wood texture), scatter-07.png
          (CAD screenshot with the view cube showing). Placement rewritten for
          what the remaining files actually are. */
-      { src:"scatter-04.jpg", bleed:"right", span:6, ar:"4/3", mt:60,  cap:"Side panel" },
-      { src:"scatter-05.jpg", cut:true, col:"2 / 8",           mt:100, cap:"Drawings" },
-      { src:"scatter-08.jpg", bleed:"right", span:4, ar:"3/4", mt:40,  cap:"Plywood grain" }
+      { src:"scatter-04.jpg", bleed:"right", span:6, ar:"4/3", mt:60 },
+      { src:"scatter-09.jpg", cut:true, col:"2 / 7",           mt:100 },   // 24 Dec 2026, GUESS: point drawing of the chair shown. Was scatter-05.jpg, whose sizes (800 x 700 sides) are another version, not the SE01.1 sheet
+      { src:"scatter-08.jpg", bleed:"right", span:4, ar:"3/4", mt:40 }
     ],
     processNotes:[],
     processText:"The challenge was a flat-pack that does not feel like one. The answer was getting the tension across the dowels right.",
@@ -489,6 +517,7 @@ const PROJECTS = {
       "gallery-02.jpg": "A single red FLOW crossflow desk fan photographed against a plain background",
       "gallery-03.jpg": "Three FLOW crossflow fans in a row, two in brushed steel and one painted red",
       "gallery-04.jpg": "Four FLOW fan bodies grouped together in brushed steel and painted red, seen from above",
+      "gallery-05.jpg": "A single FLOW fan on a white desk, brushed steel over a red painted base, a black flap standing off the perforated side",
       "hero.jpg": "The FLOW crossflow desk fan in red, a perforated steel cylinder with a folded side vane",
       "scatter-01.jpg": "Steel off-cuts and formed sheet on the workbench after rolling FLOW's fan bodies",
       "scatter-02.jpg": "Flat steel blanks with a rule and layout tools, marked out before rolling",
@@ -503,31 +532,38 @@ const PROJECTS = {
       "scatter-11.jpg": "Sheets of dark rubber gasket material on a cutting mat during FLOW's build",
       "scatter-12.jpg": "The finished FLOW crossflow desk fans lined up, alternating brushed steel and painted red"
     },
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-04.jpg"],   // 2026-10-02: gallery-02 cut (same shot as the hero, 820px); gallery-03 swapped for the tighter gallery-04
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-04.jpg": "The turbine is 3D printed.",
+      "scatter-03.jpg": "Reference: Braun HL 70 desk fan, 1971.",
+      "scatter-07.jpg": "The holes are cut before the steel is rolled.",
+      "scatter-06.jpg": "A reclaimed motor sits in the base."
+    },
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-04.jpg", "gallery-05.jpg", "scatter-12.jpg"],   // 2026-10-02: gallery-02 cut (same shot as the hero, 820px); gallery-03 swapped for the tighter gallery-04. 24 Dec 2026, GUESS: scatter-12 (the finished fans in a row) moved here from Process, gallery-05 = Working files/IMG_1273, cropped. No renders until V2 is settled
     heroVideo: "",
     galleryVideo: "",
     model:     "",
-    modelRender: "",
+    modelRender: "modelrender.glb",   // 24 Dec 2026: the V2 tube, AP01_FLOW/03_Renders/Web/model.glb (0.62 MB, Draco, "explode")
+    modelExplode: { zoom: 3.04, rise: 0.245 },   // from model_web.json
     modelV2:   "",
     mechanism: "mechanism.html",   // 2026-10-02: crossflow vs axial airflow, top-down section
     hiwVideo:  "",
     howItWorks:"A crossflow turbine runs the full height of the housing. Air is drawn in through the perforations, wraps around the turbine and leaves through the slot between the two plates as one flat curtain. A long turbine moves the same air at a lower speed than a small axial fan, so it is quieter.",
-    howItWorksMore:"",
+    howItWorksMore:"V2 is in development, and it is what the 3D model shows: a crossflow fan inside a 4 in aluminum tube. Its base is still being designed; the photos, the graphic and the words on this page are the first FLOW.",   // GUESS 24 Dec 2026, Owen to check
     components: [],
     process:   [
       /* 2026-10-02, pass 2 (Owen: simplify). 9 -> 7. Cut scatter-02 (blanks,
          same story as the off-cuts) and scatter-10 (cluttered modelling desk).
          The turbine print and the perforated sheets are now the two LARGE
          images (span 7); the rest sit smaller between them.
-         scatter-03 is the BRAUN HL 70, shown as inspiration: showCap prints its
-         caption under it so it is never read as a FLOW prototype. */
-      { src:"scatter-04.jpg", bleed:"left",  span:7, ar:"1/1", mt:0,   cap:"Turbine, printing" },
-      { src:"scatter-01.jpg", col:"9 / 13",                    mt:70,  cap:"Off-cuts" },
-      { src:"scatter-03.jpg", col:"2 / 6",                     mt:110, cap:"Reference: Braun HL 70 desk fan, 1971", showCap:true },
-      { src:"scatter-07.jpg", bleed:"right", span:7, ar:"4/3", mt:50,  cap:"Perforation pattern" },
-      { src:"scatter-08.jpg", bleed:"left",  span:6, ar:"3/2", mt:90,  cap:"Rolled housings and turbine" },
-      { src:"scatter-06.jpg", col:"9 / 13",                    mt:110, cap:"Reclaimed motor" },
-      { src:"scatter-12.jpg", bleed:"full", ar:"2/1", mt:90, cap:"Brushed steel and painted red" }
+         scatter-03 is the BRAUN HL 70, shown as inspiration: its photo caption names it as a
+         reference, so it is never read as a FLOW prototype. */
+      { src:"scatter-04.jpg", bleed:"left",  span:7, ar:"1/1", mt:0 },
+      { src:"scatter-01.jpg", col:"9 / 13",                    mt:70 },
+      { src:"scatter-03.jpg", col:"2 / 6",                     mt:110 },
+      { src:"scatter-07.jpg", bleed:"right", span:7, ar:"4/3", mt:50 },
+      { src:"scatter-08.jpg", bleed:"left",  span:6, ar:"3/2", mt:90 },
+      { src:"scatter-06.jpg", col:"9 / 13",                    mt:110 }
     ],
     processNotes:[],
     processText:"FLOW was developed under a strict material brief: source three reused or found materials within a 3 km radius of home. A reclaimed motor and off-cut sheet steel dictated the structural parameters.",
@@ -567,24 +603,38 @@ const PROJECTS = {
       "gallery-02.jpg": "HALO glowing orange-white on its cantilevered wooden shelf, beside the perforated wooden base that houses and ventilates its resonant inverter",
       "gallery-03.jpg": "HALO running cooler, a ring of white plasma suspended inside the clear borosilicate orb with no electrode touching it",
       "gallery-04.jpg": "HALO lit in daylight: the glass orb on a cantilevered wooden shelf projecting from the ventilated hardwood base",
+      "gallery-05.jpg": "HALO render in daylight, lamp off: the clear glass orb on its shelf beside the hardwood base with its grid of vent holes",
+      "gallery-06.jpg": "HALO render, close view of the glass orb seated in its shelf, the red coil just showing under the glass",
       "hero.jpg": "HALO wireless plasma lamp lit red-orange in darkness, a borosilicate glass orb of plasma resting in its hardwood cradle",
       "scatter-01.jpg": "A hand-wound copper resonator coil held beside HALO's high-frequency driver electronics on the workbench",
+      "scatter-04.jpg": "HALO point drawing: the edges of the CAD model set out as dots, the glass orb lifted off its shelf and the coil in red",
+      "scatter-05.jpg": "HALO point drawing: the edges of the CAD model set out as dots, seen from the side, with the driver and fan inside the base",
       "scatter-03.jpg": "HALO's resonator coil energized on the bench, a ring of blue-white plasma forming above the windings"
     },
-    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg"],
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-01.jpg": "The copper coil beside its driver.",
+      "scatter-03.jpg": "The coil sits under the shelf.",
+      "scatter-04.jpg": "The CAD model, drawn as points."
+    },
+    gallery:   ["hero.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-02.jpg", "gallery-05.jpg", "gallery-06.jpg", "gallery-01.jpg"],   // 25 Dec 2026, GUESS: 3 photos, then renders 01 and 04 (LI02_HALO/03_Renders/Web, one-piece base): daylight and lamp off, since the photos are all lit in the dark
+    renders:   ["gallery-05.jpg", "gallery-06.jpg"],
     heroVideo: "demo.mp4",
     galleryVideo: "",
     model:     "",
-    modelRender: "",
+    modelRender: "modelrender.glb",
+    plasma:    true,                   // 24 Dec 2026: the glow and its dimmer (js/plasma.js)
     modelV2:   "",
-    mechanism: "",
+    mechanism: "mechanism.html",
     hiwVideo:  "",
     howItWorks:"A resonant inverter in the wooden base drives a coil cantilevered under the orb's shelf, and the low-pressure gas inside settles into a steady plasma glow.",
     howItWorksMore:"With the coil and electronics out of sight, only the glowing orb is left.",
     components: [],
     process:   [
-      { src:"scatter-01.jpg", bleed:"right", span:7, ar:"3/2", mt:0,  cap:"Plasma toroid" },
-      { src:"scatter-03.jpg", col:"1 / 7",            mt:80, cap:"Cove-mounted" }
+      { src:"scatter-01.jpg", bleed:"right", span:7, ar:"3/2", mt:0 },
+      { src:"scatter-03.jpg", col:"1 / 7",            mt:80 },
+      { src:"scatter-04.jpg", cut:true, col:"8 / 13", mt:40 },   // 24 Dec 2026, GUESS: point drawings (06_Graphics/Point drawings) until there are process photos
+      { src:"scatter-05.jpg", cut:true, col:"1 / 7",  mt:40 }
     ],
     processNotes:[],
     processText:"The concept originated from a high-voltage science demonstration of a tokamak fusion reactor. The objective was to adapt this volatile plasma toroid generator into a stable, quiet residential light.",
@@ -621,6 +671,7 @@ const PROJECTS = {
       "gallery-02.jpg": "The LOOTS stool from a three-quarter view, showing the rails at the ends of the top",
       "gallery-06.jpg": "Two drawings of the LOOTS stool side by side: assembled, and with the top lifted off its two sides",
       "gallery-11.jpg": "Render of the LOOTS stool in stained pine at three quarters, low sun crossing the wall and floor behind it",
+      "gallery-16.jpg": "Render of the LOOTS stool seen square from the front, the opening between its two sides in window light",
       "gallery-12.jpg": "Exploded render of the LOOTS stool: four rails, the top panel, two side panels, four legs and the steel screws pulled apart",
       "gallery-13.jpg": "Render detail of the LOOTS stool: a corner where a leg meets two rails, with countersunk screw heads and dark end grain",
       "gallery-14.jpg": "Render of the LOOTS stool from the front, level with the floor, open between its two sides",
@@ -630,23 +681,28 @@ const PROJECTS = {
       "scatter-03.jpg": "One side of the stool on the bench: a 1x12 panel screwed between two 1x3 legs",
       "scatter-01.jpg": "Inside the unfinished stool, upside down: the top panel seated between the two sides"
     },
-    gallery:   ["hero.jpg", "gallery-02.jpg", "gallery-06.jpg", "gallery-11.jpg", "gallery-15.jpg"],   // Owen 22 Dec 2026: only the first two photos after the hero, then renders 01 and 07 (SE02_LOOTS/03_Renders/Web); no exploded render (gallery-12), the 3D model shows it. Keep at 4 thumbnails: the 3D model sits over a second row. Renders 21 (gallery-13), 12 (gallery-14) and the exploded gallery-12 moved 23 Dec to _backup_originals/2026-12-23_loots_unused_renders (not published; masters in SE02_LOOTS/03_Renders)
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-02.jpg": "A small laser-cut model came first."
+    },
+    gallery:   ["hero.jpg", "gallery-02.jpg", "gallery-11.jpg", "gallery-15.jpg", "gallery-16.jpg", "gallery-06.jpg"],   // Owen 22 Dec 2026: the two photos, then renders 01 and 07 (SE02_LOOTS/03_Renders/Web); no exploded render. 24 Dec, GUESS: gallery-16 = render 12, front, so the gallery has four until there are more photos. The drawing (gallery-06) opens in the viewer, the mechanism graphic shows the same thing
+    renders:   ["gallery-06.jpg", "gallery-11.jpg", "gallery-15.jpg", "gallery-16.jpg"],
     heroVideo: "",
     galleryVideo: "",
     model:     "",
     modelRender: "modelrender.glb",     // 22 Dec 2026: from SE02_LOOTS/01_CAD/LOOTS_final.step
     modelUSDZ: "",
     modelV2:   "",
-    mechanism: "",                    // MISSING: no mechanism graphic
+    mechanism: "mechanism.html",      // 24 Dec 2026: boards to stool; master in SE02_LOOTS/06_Graphics
     hiwVideo:  "",
     howItWorks:"Wood screws are the only fasteners. No glue, no brackets. Back the screws out and the stool is flat stock again.",
     howItWorksMore:"The parts align against each other and a flat surface, so no jig or clamps are needed. Every hole is pre-drilled to 1/8 in to keep the wood from splitting. The short edge of the top panel is sanded for a snug fit between the rails and sides, and the screws pull the joint tight.",
     components: [],
     process:   [
-      { src:"scatter-02.jpg", col:"1 / 7",  ar:"4/3", mt:0, cap:"Laser-cut model" },
-      { src:"gallery-05.jpg", col:"7 / 13", ar:"4/3", mt:0, cap:"Cut parts" },
-      { src:"scatter-03.jpg", col:"1 / 7",  ar:"4/3", mt:0, cap:"One side" },
-      { src:"scatter-01.jpg", col:"7 / 13", ar:"4/3", mt:0, cap:"Top and sides" }
+      { src:"scatter-02.jpg", col:"1 / 7",  ar:"4/3", mt:0 },
+      { src:"gallery-05.jpg", col:"7 / 13", ar:"4/3", mt:0 },
+      { src:"scatter-03.jpg", col:"1 / 7",  ar:"4/3", mt:0 },
+      { src:"scatter-01.jpg", col:"7 / 13", ar:"4/3", mt:0 }
     ],
     processNotes:[],
     processText:"The brief was design for disassembly. The goal was to keep lumber types and cuts to a minimum while still making a stool that collapses.",
@@ -688,9 +744,18 @@ const PROJECTS = {
       "gallery-05.jpg": "TAPE exploded render: side plates, stacked acrylic base, posts, thumb screws, blade and backer apart, with the three rolls lifted off on their axle",
       "gallery-06.jpg": "TAPE render on white: the three-lane desk frame with office, packing and painter's tape",
       "scatter-01.jpg": "Side profile study of the dispenser on a longer frame, the finger room between each roll and the blade dimensioned in red",
+      "scatter-03.jpg": "TAPE point drawing: the edges of the CAD model set out as dots, the three rolls lifted off the frame on their axle",
+      "scatter-04.jpg": "TAPE point drawing: the edges of the CAD model set out as dots, the Desk frame together at three quarters",
       "scatter-02.jpg": "Laser layout of the desk frame: side plates, stacked base sheets, plugs and spacers nested on one acrylic sheet"
     },
-    gallery:   ["hero.jpg","gallery-01.jpg","gallery-02.jpg","gallery-03.jpg","gallery-04.jpg","gallery-05.jpg","gallery-06.jpg"],   // 22 Dec 2026: render finals, AC02_TAPE/03_Renders/Web (01 hero, 03 front, 04 blade, 05 axle end, 09 three sizes, 07 exploded, 08 cutout). OWED: photos of the built unit
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-01.jpg": "The side profile sets the finger room.",
+      "scatter-02.jpg": "The Desk frame, laid out for the laser.",
+      "scatter-03.jpg": "The CAD model, drawn as points."
+    },
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-06.jpg", "gallery-05.jpg"],   // 22 Dec 2026: render finals, AC02_TAPE/03_Renders/Web (01 hero, 03 front, 04 blade, 05 axle end, 09 three sizes, 08 cutout, 07 exploded). OWED: photos of a built one; put them first
+    renders:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg", "gallery-06.jpg"],
     heroVideo: "",
     galleryVideo: "",
     model:     "",
@@ -707,7 +772,12 @@ const PROJECTS = {
     howItWorks:"Lanes join at five aluminum posts, end to end, and ten thumb screws close the plates. The axle is made from the same posts. It drops into a slot in each plate and lifts out with the rolls still on it.",
     howItWorksMore:"A toothed steel edge runs across every lane. It sits on a ledge in an acrylic backer that rests on the front post, so the force of tearing goes into the frame and not into the glue. Sprung acrylic plugs grip the inside of each cardboard core, from office tape on a 1 in core to duct tape on a 3 in core. A new lane needs a longer backer and blade; the plates, posts and blocks carry over.",
     components: [],
-    process:   [ { src:"scatter-01.jpg", col:"1 / 7", mt:0, cap:"Side profile study" }, { src:"scatter-02.jpg", col:"8 / 13", mt:70, cap:"Laser layout, Desk frame" } ],
+    process:   [
+      { src:"scatter-01.jpg", col:"1 / 7", mt:0 },
+      { src:"scatter-02.jpg", cut:true, col:"8 / 13", mt:70 },
+      { src:"scatter-03.jpg", cut:true, col:"1 / 7",  mt:40 },   // 24 Dec 2026, GUESS: point drawings (06_Graphics/Point drawings) until there are process photos
+      { src:"scatter-04.jpg", cut:true, col:"8 / 13", mt:40 }
+    ],
     processNotes:[],
     processText:"An early desk frame left about 15 mm (0.6 in) between the largest roll and the blade, too little to get a thumb in. The current frame is 28 mm (1.1 in) longer, and the same roll now leaves 31 mm (1.2 in).",
     processMore:"Early posts were inch sizes, trimmed on a lathe to match the acrylic. The current version is metric: a lane is a whole number of 6 mm sheets, and its posts are bought to add up to the same length, so nothing has to be trimmed. Laser cutting leaves a slight taper, so test coupons were cut to size every hole, slot and plug before the full sheets. The plugs are cut up to 1 mm (0.04 in) larger than the core and flex to fit.",
@@ -716,10 +786,278 @@ const PROJECTS = {
     v2:        "A serrated blade cut from stainless steel, and washable pads sized to each lane.",
     v2More:    "",
     v2Video:   ""
+  },
+
+  "orbit": {
+    objects:   true,
+    drawings:  { mm:"ORBIT_dimensions_mm.pdf", inch:"ORBIT_dimensions_in.pdf" },   // 8 Dec 2026 (LI03_ORBIT/02_Drawings/Customer, LI03.1 sheets, DRAFT)
+    title:     "ORBIT",
+    made:      false,                  // 7 Dec 2026: not made yet, so no Availability section
+    kind:      "wafer lamp",
+    status:    "Alpha, in development",
+    availability: "",                 // cut 7 Dec 2026 (Owen: no availability line until a thing is made)
+    exhibited: "",
+    code:      "L03.1",
+    date:      "2026",
+    teaser:    "A silicon wafer, lit so its pattern glows.",
+    summary:   "ORBIT holds an 8 in (200 mm) patterned silicon wafer off the face of an aluminum block. A small LED head floats in front of it on three thin struts and **is aimed to light the wafer only**, so the wafer seems to glow. Tilt the wafer down and a second, hidden LED lights the desk.",
+    summaryMore:"",
+    materials: "Aluminum, silicon wafer, copper, electronics",
+    lifecycle: "Aluminum does the structure, the heat sinking and the touch sensing. The wafer is held on removable tape and **slides out between two struts**; the electronics tray comes out from underneath and the wire harness can be replaced.",
+    designTags:[],
+    size:      "9.25 x 12.25 x 17.4 in (235 x 311 x 441 mm)",   // short line confirmed by Owen 7 Dec 2026
+    price:     "",
+    variants:  [],
+    alt: {
+      "hero.jpg":       "ORBIT render, wide view: a blue patterned silicon wafer held off the face of a tall aluminum block, lamp off, bars of sunlight across the floor and wall",
+      "gallery-01.jpg": "ORBIT render at dusk, the LED head lighting the wafer with a soft warm pool",
+      "gallery-02.jpg": "ORBIT render from the front: the wafer centred on the block, the LED head on three thin struts",
+      "gallery-03.jpg": "ORBIT render, close view of the wafer, its die pattern and the LED head on its struts",
+      "gallery-04.jpg": "ORBIT render, close view of the lit LED head and the wafer edge",
+      "gallery-05.jpg": "ORBIT exploded render on black: block layers, wafer, spider, LED head and ball head apart",
+      "gallery-06.jpg": "ORBIT render cut out on a light grey ground, the whole lamp at three quarters",
+      "gallery-07.jpg": "ORBIT render at desk level at dusk, the head tilted down 60 degrees and the task light making a warm pool on the desk",
+      "gallery-08.jpg": "ORBIT render, close view of the tilted wafer, its die pattern, the aluminum standoff and the LED head",
+      "gallery-09.jpg": "ORBIT render from low on the right in sunlight, the head tilted down and lighting the desk",
+      "gallery-10.jpg": "ORBIT render from the front at three quarters in sunlight, the wafer tilted down on its ball head",
+      "scatter-01.jpg": "ORBIT point drawing: the edges of the CAD model set out as dots, the block layers, wafer, ball head and LED head apart",
+      "scatter-02.jpg": "ORBIT point drawing: the edges of the CAD model set out as dots, the whole lamp at three quarters",
+      "gallery-11.jpg": "ORBIT render from low at the front in sunlight, the accent light making a bright spot on the blue wafer",
+      "gallery-12.jpg": "ORBIT render, upright view of the whole lamp from the front corner in sunlight, lamp off"
+    },
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-01.jpg": "The CAD model, drawn as points."
+    },
+    gallery:   ["hero.jpg", "gallery-07.jpg", "gallery-08.jpg", "gallery-11.jpg", "gallery-01.jpg", "gallery-05.jpg", "gallery-12.jpg", "gallery-04.jpg", "gallery-10.jpg", "gallery-09.jpg", "gallery-03.jpg", "gallery-02.jpg", "gallery-06.jpg"],   // 25 Dec 2026, GUESS: new wide hero (still 60), then task light at dusk, close view, front, accent light at dusk. The first four show; exploded (05) and the old hero (12) come next in the viewer. All renders. OWED: photos of a built one; put them first
+    renders:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "gallery-05.jpg", "gallery-06.jpg", "gallery-07.jpg", "gallery-08.jpg", "gallery-09.jpg", "gallery-10.jpg", "gallery-11.jpg", "gallery-12.jpg"],
+    heroVideo: "",
+    galleryVideo: "turntable.mp4",    // 25 Dec 2026 (hidden USB plug): LI03_ORBIT/03_Renders/ORBIT_TURNTABLE.mp4 (remuxed +faststart, no re-encode)
+    model:     "",
+    modelRender: "modelrender.glb",   // LI03_ORBIT/03_Renders/Web/model.glb, 25 Dec 2026, hidden USB plug (0.31 MB, Draco, blue wafer, "explode" in 2 stages)
+    modelExplode: { zoom: 2.11 },     // from model_web.json; unused since 2026-10-28 (project.js fits the explode)
+    modelUSDZ: "",
+    modelV2:   "",
+    mechanism: "mechanism.html",      // LI03_ORBIT/06_Graphics/mechanism.html (passed review)
+    hiwVideo:  "explode.mp4",         // 25 Dec 2026: LI03_ORBIT/03_Renders/ORBIT_EXPLODE1.mp4, main parts only (remuxed +faststart)
+    howItWorks:"The front of the LED head projects a beam onto the wafer. The pattern on the wafer splits it into **rainbow diffraction and thin-film colour**, and the red, green and blue channels each show its layers differently. The reflected light spreads into the room as tinted ambient light, not reading light. For that, the grip end of the head hides a warm and cool white, high-CRI task LED, set back in its bore so it reads as an open tube end.",
+    howItWorksMore:"The wafer sits on a camera ball head, and the LED head is the handle: grab it and aim. **The block is the only touch surface**, so aiming never switches anything. Tap the block for on and off, double tap to step through accent, accent and task, and task, hold to dim. A motion sensor behind the wafer reads its angle, so tilting it down adds the task light on its own. Colour and scenes are set in the WLED phone app. Power is USB-C at about 2 W, from a USB-C phone charger of 1 A or more.",
+    components: [],
+    process:   [                      // OWED: section sketches, views sheet, block options, mockup photos
+      { src:"scatter-01.jpg", cut:true, col:"1 / 7",  mt:0 },   // 24 Dec 2026, GUESS: point drawings (06_Graphics/Point drawings) until there are process photos
+      { src:"scatter-02.jpg", cut:true, col:"9 / 13", mt:40 }
+    ],
+    processNotes:[],
+    processText:"The starting point was the wafer itself. A flashlight held to it showed the pattern at its best, and **the lamp was built around that test**: a light source centred in front of the wafer, and as little else as possible.",
+    processMore:"The block, 8 x 16 x 1 1/2 in (203 x 406 x 38 mm), is three layers of 1/2 in (12.7 mm) aluminum plate, glued and pinned, with no visible fasteners and no base plate; it is meant to look precarious. A strip of nano gel tape hidden under it grips the desk. An early single arm below the wafer gave uneven brightness, so the LED head moved to the centre on three straight 1/8 in (3.2 mm) aluminum tubes. Two of them carry **copper cores that pull the heat out of the head**; the third carries the wires. The head is 1/2 in (12.7 mm) across, as small as the heat allows. The LED drivers sit in the block, so their waste heat goes into the aluminum and not the head. The wafer mount, a puck and three spokes, is machined as one part from 1/2 in (12.7 mm) 6061 plate.",
+    processBottomMore:"",
+    processVideo: "",
+    v2:        "Later variants under consideration: a wall sconce with up and down light, and a taller table version.",
+    v2More:    "",
+    v2Video:   ""
+  },
+
+  /* SOOKE (built and switched on 24 Dec 2026): jewellery, copy and photos from JE01_SOOKE; no CAD, so no model, mechanism or clip. */
+  "sooke": {
+    objects:   true,
+    title:     "SOOKE",
+    made:      false,                  // not marked made, so no Availability section
+    kind:      "topographic ring",
+    status:    "Final",
+    availability: "",
+    exhibited: "",
+    code:      "J01.1",
+    date:      "2025",
+    teaser:    "A piece of coastline, worn every day.",
+    summary:   "SOOKE is a band ring carrying the terrain of Sooke, British Columbia. The contour layers of the land are cut from sheet silver and stacked, so the ring reads as a small, wearable map. Every edge catches the light differently as the hand moves.",
+    summaryMore:"",
+    materials: "Sterling silver",
+    lifecycle: "Solid silver, one material. It can be resized, repolished or recycled at full value.",
+    designTags:[],
+    size:      "Ring size 7",
+    price:     "",
+    variants:  [],
+    alt: {
+      "hero.jpg":         "The SOOKE ring in sterling silver seen from straight above on a scratched wooden bench, its outer edge stepped like contour lines",
+      "gallery-01.jpg":   "The SOOKE ring worn on a finger, contour lines running across the wide silver band",
+      "gallery-02.jpg":   "The SOOKE ring standing on a wooden bench, light catching the stepped layers around the outside",
+      "gallery-03.jpg":   "Close view of the finished SOOKE ring on its side on a scratched wooden bench, the contour layers stepping across the silver",
+      "scatter-05.webp":  "The outline of each contour layer of the Sooke River area traced in red, side by side, then a 3D model of the stacked strip",
+      "scatter-01.jpg":   "Contour layers of sheet silver stacked into a flat strip on the bench, the layer ends not yet trimmed",
+      "scatter-02.1.jpg": "Close view along the flat silver strip, the contour layers stepping down across it",
+      "scatter-03.jpg":   "The strip bent into a round band, matte silver, resting on its edge on the bench",
+      "scatter-02.jpg":   "The whole flat silver strip on a wooden bench, contour layers along its length",
+      "scatter-04.jpg":   "The matte silver band standing on the bench, seen from the side with the contour layers facing the camera"
+    },
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-05.webp": "The land, split into contour layers.",
+      "scatter-02.1.jpg": "Each step is one contour layer."
+    },
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "scatter-04.jpg"],   // gallery-03 added 24 Dec 2026, GUESS (JE01_SOOKE/04_Photos/Working files/IMG_2119, cropped); scatter-04 moved here from Process, GUESS
+    heroVideo: "",
+    galleryVideo: "",
+    model:     "",
+    modelRender: "",
+    modelUSDZ: "",
+    modelV2:   "",
+    mechanism: "",
+    hiwVideo:  "",
+    howItWorks:"The contours are layers cut out of sheet silver and stacked into a flat strip, which is then rolled and soldered into a band.",
+    howItWorksMore:"",
+    components:[],
+    process:   [
+      { src:"scatter-05.webp",  col:"1 / 7",  cut:true, mt:0 },
+      { src:"scatter-01.jpg",   col:"1 / 7",  ar:"4/3", mt:0 },
+      { src:"scatter-02.1.jpg", col:"7 / 13", ar:"4/3", mt:0 },
+      { src:"scatter-03.jpg",   col:"8 / 13", ar:"1/1", mt:0 },
+      { src:"scatter-02.jpg",   col:"1 / 7",  ar:"4/3", mt:0 },
+    ],
+    processNotes:[],
+    processText:"The starting point was a place. Satellite imagery of the area was traced into contour layers, then simplified until the lines read at ring scale.",
+    processMore:"The terrain was mapped from satellite imagery and split into stepped contour layers, then laid out as a flat strip to the length of the finger size. Working flat made the relief easier to control before the strip was bent into a band and the seam soldered. The riverbed was polished.",
+    processBottomMore:"",
+    processVideo:"",
+    v2:        "",
+    v2More:    "",
+    v2Video:   ""
+  },
+
+  /* FLIP (built and switched on 24 Dec 2026): jewellery, copy and photos from JE02_FLIP; no CAD, so no model, mechanism or clip. */
+  "flip": {
+    objects:   true,
+    title:     "FLIP",
+    made:      false,                  // not marked made, so no Availability section
+    kind:      "reversible pendant",
+    status:    "Final",
+    availability: "",
+    exhibited: "",
+    code:      "J02.1",
+    date:      "2025",
+    teaser:    "Two colours, one pendant.",
+    summary:   "FLIP is a square silver pendant with a stone that turns. The setting holds a blue sapphire cabochon on one side and a pink ruby cabochon on the other. A push of the thumb flips it, so one piece covers two moods.",
+    summaryMore:"",
+    materials: "Sterling silver, Ruby, Sapphire",
+    lifecycle: "Solid silver and two stones. The pin can be replaced if it wears, and the silver can be repolished or recycled at full value.",
+    designTags:[],
+    size:      "25 x 20 x 12 mm (0.98 x 0.79 x 0.47 in)",
+    price:     "",
+    variants:  [],
+    alt: {
+      "gallery-01.jpg":   "The FLIP pendant held between two fingers, a round blue sapphire cabochon turned to the front of its square silver frame",
+      "gallery-02.jpg":   "The FLIP pendant with its setting turned halfway, edge on, the two stones facing up and down",
+      "gallery-04.jpg": "The FLIP pendant lying on the bench at three quarters, ruby side up, the thickness of the square silver frame showing",
+      "gallery-03.jpg":   "The FLIP pendant held between two fingers, a round pink ruby cabochon turned to the front of its square silver frame",
+      "scatter-02.jpg":   "Four short silver bars with mitred ends lined up side by side on the bench",
+      "scatter-03.jpg":   "The square silver frame seen from above, a mitred joint at each corner",
+      "scatter-01.jpg":   "The parts of the setting on the bench: a silver disc with a pin across it, and the ruby and the sapphire in their round bezels",
+      "scatter-04.jpg":   "The silver frame with its bail on top and a fine pin across the open centre, before the setting goes in",
+      "scatter-05.jpg":   "The assembled pendant lying on the bench with the sapphire side up, silver still matte",
+      "scatter-05.1.jpg": "The assembled pendant lying on the bench with the ruby side up, silver still matte"
+    },
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-01.jpg": "Two bezels, one disc and the pin."
+    },
+    gallery:   ["gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-04.jpg", "scatter-05.jpg"],   // GUESS: gallery-01 stands in for the hero, no hero photo yet. When Owen shoots one: add it to projects/flip, first in this list and in alt. gallery-04 added 24 Dec 2026, GUESS (Working files/IMG_2257, cropped); scatter-05 moved here from Process, GUESS
+    heroVideo: "",
+    galleryVideo: "",
+    model:     "",
+    modelRender: "",
+    modelUSDZ: "",
+    modelV2:   "",
+    mechanism: "",
+    hiwVideo:  "",
+    howItWorks:"The double-sided setting spins on a fine pin across the centre of the frame. Turn it over to change the colour.",
+    howItWorksMore:"The frame is four mitred bars soldered into a square, with a bail on top. The two bezels sit back to back on a shared disc, and the pin runs through the frame wall on each side.",
+    components:[],
+    process:   [
+      { src:"scatter-02.jpg",   col:"1 / 7",  ar:"4/3", mt:0 },
+      { src:"scatter-03.jpg",   col:"1 / 6",  ar:"1/1", mt:0 },
+      { src:"scatter-01.jpg",   col:"7 / 13", ar:"4/3", mt:0 },
+      { src:"scatter-04.jpg",   col:"8 / 13", ar:"1/1", mt:0 },
+      { src:"scatter-05.1.jpg", col:"7 / 13", ar:"1/1", mt:0 }
+    ],
+    processNotes:[],
+    processText:"The goal was a piece that changes with the wearer, using a mechanism simple enough to make by hand and strong enough to wear every day.",
+    processMore:"The square frame was built from mitred bar stock so the corners stay crisp. The setting is two bezel cups soldered to either side of one disc, with a pin through it so the setting spins freely, which keeps the stones centred on the pivot so the piece balances in both positions.",   // the clearance sentence, marked [?] in copy.txt, is left out until Owen confirms it
+    processBottomMore:"",
+    processVideo:"",
+    v2:        "",
+    v2More:    "",
+    v2Video:   ""
+  },
+
+  /* METRO (built and switched on 24 Dec 2026): accessory, copy and photos from AC01_METRO; pattern not final, no CAD, so no model, mechanism or clip. */
+  "metro": {
+    objects:   true,
+    title:     "METRO",
+    made:      false,                  // not marked made, so no Availability section
+    kind:      "banner wallet",
+    status:    "Prototype 02 / final pattern in development",
+    availability: "",
+    exhibited: "",
+    code:      "AC01.1",
+    date:      "2025",
+    teaser:    "A wallet cut from a retired advertising banner.",
+    summary:   "Vinyl advertising banners are printed, hung for a few weeks, then thrown out. The material is tough, waterproof and hard to recycle. METRO gives it a second use as a slim bifold wallet. Each one is cut from a different part of the print, so no two look alike.",
+    summaryMore:"",
+    materials: "Reclaimed vinyl banner, contact cement, steel clip",
+    lifecycle: "Banner vinyl outlasts most wallet fabrics. Using it a second time keeps it out of landfill for years longer.",
+    designTags:[],
+    size:      "About 4 x 3 in (102 x 76 mm) folded",
+    price:     "",
+    variants:  [],
+    alt: {
+      "hero.jpg":         "The METRO wallet folded, blue and black printed banner vinyl, on a pale table",
+      "gallery-01.jpg":   "The METRO wallet opened flat with its outside facing up, a dark printed figure on blue vinyl and a card showing at each end",
+      "gallery-02.jpg":   "A hand sliding a card into the outside pocket of the folded METRO wallet",
+      "gallery-03.jpg":   "The METRO wallet open from above, bills held at the centre fold by a slim metal clip",
+      "gallery-05.jpg": "The METRO wallet lying open, a card in the left pocket and folded notes held under the clip at the centre fold",
+      "scatter-01.jpg":   "Hand sketch of the wallet pattern, inside and outside, with fold lines, card slots and the slot for the clip",
+      "scatter-02.jpg":   "A stapled paper mockup of the wallet with a Canadian 20 dollar bill clipped across it to check the size",
+      "scatter-04.1.jpg": "The first prototype open, purple and blue banner vinyl with a metal clip at the centre fold",
+      "scatter-03.jpg":   "The cutting and gluing jig from above: a wooden press with a recess, a clear acrylic insert and a slotted acrylic template",
+      "scatter-04.jpg":   "The first prototype folded, purple and blue banner vinyl with rough cut edges",
+      "scatter-03.1.jpg": "A blue sheet of banner vinyl lying in the wooden press, with the acrylic insert and a tube of glue beside it"
+    },
+    // captions ON chosen Process photos only, one short sentence (Owen, 24 Dec 2026; master: the product's copy.txt)
+    captions: {
+      "scatter-02.jpg": "A paper mockup, sized to a bill.",
+      "scatter-03.jpg": "The jig: acrylic template, wooden press."
+    },
+    gallery:   ["hero.jpg", "gallery-01.jpg", "gallery-02.jpg", "gallery-03.jpg", "gallery-05.jpg"],   // gallery-05 added 24 Dec 2026, GUESS (Working files/IMG_0941, cropped). gallery-04 (an ID card with part of a face) taken out 24 Dec 2026; a new one with a plain card can take its place
+    heroVideo: "",
+    galleryVideo: "",
+    model:     "",
+    modelRender: "",
+    modelUSDZ: "",
+    modelV2:   "",
+    mechanism: "",
+    hiwVideo:  "",
+    howItWorks:"A single cut sheet of banner folds into a bifold with card pockets on each side and a bill clip at the centre fold.",
+    howItWorksMore:"The wallet is cut and glued on a purpose-built jig. An acrylic template sets the pocket lines and a wooden press holds the layers flat while the adhesive cures, so every wallet comes out the same size.",
+    components:[],
+    process:   [
+      { src:"scatter-01.jpg",   col:"1 / 6",  ar:"1/1", mt:0 },
+      { src:"scatter-02.jpg",   col:"1 / 7",  ar:"4/3", mt:0 },
+      { src:"scatter-04.1.jpg", col:"7 / 13", ar:"4/3", mt:0 },
+      { src:"scatter-03.jpg",   col:"7 / 13", ar:"4/3", mt:0 },
+      { src:"scatter-04.jpg",   col:"1 / 7",  ar:"4/3", mt:0 },
+      { src:"scatter-03.1.jpg", col:"7 / 13", ar:"4/3", mt:0 }
+    ],
+    processNotes:[],
+    processText:"The brief was to make a new product from a discarded material. Banner vinyl was chosen because it is made to survive weather, then used for only a few weeks.",
+    processMore:"The project moved from sketches to paper mockups sized around Canadian bills and standard cards, then to a first prototype. Hand cutting and gluing gave inconsistent results, so a cutting and gluing jig was built before the second prototype. The construction method is still being resolved. The next version moves the pattern into CAD before the build is fixed.",
+    processBottomMore:"",
+    processVideo:"",
+    v2:        "",
+    v2More:    "",
+    v2Video:   ""
   }
 
 };
 
 /* THE ORDER OF THE PROJECTS (19 Nov 2026): the home page's order. The foot of a project page shows the
    one after it, round again from the last to the first (js/project.js "NEXT PROJECT"). */
-const PROJECT_ORDER = ["trak", "neb", "omni", "halo", "flow", "loots", "tape"];
+const PROJECT_ORDER = ["trak", "neb", "omni", "halo", "flow", "loots", "tape", "orbit", "sooke", "flip", "metro"];

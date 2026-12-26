@@ -38,6 +38,9 @@
   // position, transform and size come from each frame's own .hint rule (review 16 Nov 2026, S9);
   // only the margin is set here, because it depends on where the label was put
   h.style.margin = last ? "0" : "0 0 10px";
+  /* the awake underline hangs about 3px under the line: as the last thing in a frame that reports its own height it was
+     cut off (24 Dec 2026, seen on LOOTS and NEB; every frame with the label last had it) */
+  if(last && coarse) h.style.paddingBottom = "6px";
   if(host) host.insertBefore(h, last ? null : host.firstChild);
   else stage.parentNode.insertBefore(h, stage.nextSibling);
 
@@ -50,7 +53,7 @@
 
   // the awake look: the chosen state of the site's text links
   var st = document.createElement("style");
-  st.textContent = ".hint.on{color:#141414;opacity:1;text-decoration:underline;text-decoration-color:#e2191b;" +
+  st.textContent = ".hint.on{color:var(--ink,#141414);opacity:1;text-decoration:underline;text-decoration-color:#e2191b;" +
                    "text-decoration-thickness:1.5px;text-underline-offset:4px;}";
   document.head.appendChild(st);
 

@@ -32,7 +32,7 @@
 <meta name="twitter:title" content="TRAK, presence-sensing table lamp · STUDIO NEWO">
 <meta name="twitter:description" content="TRAK: presence-sensing table lamp by Studio NEWO, Toronto. A light that responds to your presence.">
 <meta name="twitter:image" content="https://studionewo.com/projects/trak/md/hero.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "TRAK", "url": "https://studionewo.com/trak.html", "image": "https://studionewo.com/projects/trak/md/hero.jpg", "creator": {"@type": "Person", "name": "Owen Palmer"}, "publisher": {"@type": "Organization", "name": "Studio NEWO", "url": "https://studionewo.com/"}, "dateCreated": "2026", "description": "The light switch has barely changed in over a century. TRAK replaces it with spatial awareness. The lamp tracks movement within a room, brightening as you approach, dimming as you walk away and turning off when you leave.", "material": ["Cherry", "Frosted glass", "Aluminum", "Electronics"], "genre": "presence-sensing table lamp", "about": {"@type": "Thing", "name": "Lighting"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "TRAK", "url": "https://studionewo.com/trak.html", "image": "https://studionewo.com/projects/trak/md/hero.jpg", "creator": {"@type": "Person", "name": "Owen Palmer"}, "publisher": {"@type": "Organization", "name": "Studio NEWO", "url": "https://studionewo.com/"}, "dateCreated": "2026", "description": "The light switch has barely changed in over a century. TRAK replaces it with spatial awareness. The lamp tracks movement within a room, brightening as you approach, dimming as you walk away and turning off when you leave.", "material": ["Cherry", "Birch plywood", "Frosted glass", "Aluminum", "Electronics"], "genre": "presence-sensing table lamp", "about": {"@type": "Thing", "name": "Lighting"}}</script>
 <link rel="manifest" href="/site.webmanifest">
 <!-- FAVICONS. The 192 is listed first and has a stable URL (no ?v): it is the
      one Google uses, and Google wants a size that is a multiple of 48 and a URL
@@ -107,7 +107,7 @@
      js/vendor/model-viewer.min.js?v=2 (4.2.2, see js/vendor/README.txt) with
      the Draco decoder beside it in js/vendor/draco/. MV_SRC in the script
      below names the file; bump its ?v= when the vendored copy changes. -->
-<link rel="stylesheet" href="css/style.css?v=93">
+<link rel="stylesheet" href="css/style.css?v=96">
 </head>
 <body class="proj-body" data-project="trak">
 <a class="skip-link" href="#content">Skip to content</a>
@@ -152,7 +152,7 @@
 <div class="hs-row"><dt>YEAR</dt><dd>2026</dd></div>
 <div class="hs-row"><dt>DIMENSIONS</dt><dd>Dimensions: <a href="projects/trak/TRAK_dimensions_in.pdf">IN</a> <a href="projects/trak/TRAK_dimensions_mm.pdf">MM</a></dd></div>
 <div class="hs-row"><dt>STATUS</dt><dd>Alpha prototype</dd></div>
-<div class="hs-row"><dt>MATERIALS</dt><dd><a href="materials.html?for=trak#cherry">Cherry</a> / <a href="materials.html?for=trak#frosted-glass">Frosted glass</a> / <a href="materials.html?for=trak#machined-aluminum">Aluminum</a> / Electronics</dd></div>
+<div class="hs-row"><dt>MATERIALS</dt><dd><a href="materials.html?for=trak#cherry">Cherry</a> / <a href="materials.html?for=trak#baltic-birch-plywood">Birch plywood</a> / <a href="materials.html?for=trak#frosted-glass">Frosted glass</a> / <a href="materials.html?for=trak#machined-aluminum">Aluminum</a> / Electronics</dd></div>
 </dl></div>
 </section>
 <section data-static><div class="hiw-text"><p class="desc">A radar module hidden inside the housing reads where you are. The firmware maps that position onto a 256-LED matrix behind the frosted glass, so the brightness and the lit column of the cylinder follow you.</p><p class="desc">Many modern conveniences require pulling out a phone. TRAK avoids this. One push-button dial covers dimming, power and the choice of mode. Set it once and let the lamp react to you. A phone interface is in development for those who prefer it; the dial stays the primary control. The photos show the first TRAK, in cherry, 4 in across. The renders, 3D model and dimension drawings show the next version, in birch plywood, 3 1/8 in across.</p></div></section>
@@ -170,14 +170,15 @@
        screen you want scrubbing, unlike the muted inline loops. -->
   <video id="lbVid" playsinline controls loop hidden></video>
   <button class="lb-next" id="lbNext" aria-label="Next item">&rarr;</button>
+  <span class="ph-cap lb-cap" id="lbCap" aria-live="polite"><span></span></span>
   <span class="lb-count" id="lbCount"></span>
 </div>
 
-<script src="js/projects-data.js?v=53"></script>
-<script src="js/materials-data.js?v=14"></script>
+<script src="js/projects-data.js?v=59"></script>
+<script src="js/materials-data.js?v=15"></script>
 <!-- intrinsic dimensions of the hero + gallery photos, so their boxes are
      reserved before the files land (no reflow) and srcset can be emitted -->
-<script src="js/image-sizes.js?v=19"></script>
+<script src="js/image-sizes.js?v=22"></script>
 <!-- project pages hold the loader until their hero photo, hero clip, fonts,
      mechanism and near photos are in, and the 3D model's space is reserved
      (holdLoader in js/project.js); this flag tells main.js to hand reveal
@@ -187,9 +188,9 @@
    itself fails to arrive (GitHub Pages answered one request with a 503 during a
    deploy), the loading screen never cleared. This one lives in the page. */
 setTimeout(function(){ document.body.classList.add("ready"); }, 15000);</script>
-<script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=93"></script>
+<script src="js/main.js?v=10"></script>
+<script src="js/menu.js?v=101"></script>
 <!-- the page script lives in js/project.js (moved out 2026-11-03 so it caches across the five products) -->
-<script src="js/project.js?v=38"></script>
+<script src="js/project.js?v=43"></script>
 </body>
 </html>

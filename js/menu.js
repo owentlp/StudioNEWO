@@ -1,8 +1,10 @@
 /* ============================================================
    SHARED TOP-RIGHT MENU
    A single dropdown panel that lives in the top-right corner on every page.
-   Projects are grouped into collapsible CATEGORIES (Lighting, Seating, Audio,
-   ...), then plain Materials / About / Contact links beneath.
+   Five lines (Owen, 25 Dec 2026): Projects, Solutions, About, Contact, NTV.
+   Projects opens to All projects and the product groups (Lighting, Seating,
+   Audio, ...), each of which opens to its products. Materials, Services, Email,
+   Instagram and Privacy are in the footer (FOOTER NOTE below).
 
    HOW A PROJECT FINDS ITS CATEGORY
    It reads the letter prefix off the project's own `code` field in
@@ -24,16 +26,13 @@
    have not designed for yet is harmless.
 
    OPEN/CLOSED BEHAVIOUR
-   Categories start collapsed, except the one holding the project you are
-   currently looking at - so a project page opens with its siblings already
-   visible, and the home/about/contact pages get a short, calm menu. If there
-   is only one category in total, it starts open (a lone collapsed dropdown is
-   just a button that hides the whole site).
+   Projects starts folded on every page. Inside it the groups start folded too,
+   except the one holding the project you are looking at.
 
    Requires js/projects-data.js to be loaded first (for PROJECTS). If it is not
-   present, the panel still wires up with just the Materials/About/Contact links
+   present, the panel still wires up with All projects and the page links
    so the menu never ends up empty.
-   Toggled by #burger (and the footer .foot-burger on project pages).
+   Toggled by #burger.
    ============================================================ */
 /* THEME: js/theme.js (in every page's <head>) picks light or dark and holds the
    ?theme= test switch (19 Nov 2026; it used to live here). */
@@ -54,21 +53,19 @@
   var UNCATEGORIZED = "Other";   // where a project with a missing/odd code goes
 
   // every project, most recent first. This sets the order WITHIN each category.
-  var PROJECT_ORDER = ["tape", "trak", "halo", "omni", "flow", "loots", "neb"];
+  var PROJECT_ORDER = ["orbit", "tape", "trak", "halo", "omni", "flow", "loots", "neb", "metro", "sooke", "flip"];
 
-  /* Top-level pages under the projects, in menu order. on:false keeps a page
-     out of the menu while it has no content yet (the page itself still exists
-     at its URL). Jewelry and Photography switch on when their data lands. */
+  /* The lines under Projects, in menu order. on:false keeps a page out of the
+     menu while it has no content yet (the page itself still exists at its URL).
+     Jewelry and Photography switch on when their data lands. */
+  var NTV_MARK = '<svg class="menu-ntv" viewBox="0 0 503.76 137.92" aria-hidden="true" focusable="false"><path d="M72.86,0c.92,2.76,1.54,5.65,1.54,8.72,0,15.23-12.35,27.58-27.58,27.58s-27.58-12.35-27.58-27.58c0-3.07.62-5.96,1.54-8.72H0v137.92h65.34c-1.2-3.09-1.92-6.43-1.92-9.95,0-15.23,12.35-27.58,27.58-27.58s27.58,12.35,27.58,27.58c0,3.52-.72,6.86-1.92,9.95h21.26V0h-65.06Z"/><path transform="translate(182.92)" d="M0,0H137.92V99.2A27.58,27.58 0 0 0 99.2,137.92H38.72A27.58,27.58 0 0 0 0,99.2Z"/><path transform="translate(365.84)" d="M0,0H49.68A27.58,27.58 0 1 0 88.24,0H137.92V103.04A27.58,27.58 0 0 0 103.04,137.92H34.88A27.58,27.58 0 0 0 0,103.04Z"/></svg>';   // 00_Studio_Assets/LOGO/ntv-wordmark.svg
   var EXTRA_PAGES = [
-    { href:"all-projects.html", label:"All projects", on:true },   // 19 Nov 2026 (Owen, A4 final: "All projects may also be linked from the home page and the menu")
     { href:"solutions.html",   label:"Solutions",   on:true  },
-    { href:"solutions.html#services", label:"Services", on:true  },  // on 2 Nov (site review Q1): a client looking for "services" finds the word
     { href:"jewelry.html",     label:"Jewellery",   on:false },
     { href:"photography.html", label:"Photography", on:false },
-    { href:"materials.html",   label:"Materials",   on:true  },
     { href:"about.html",       label:"About",       on:true  },
     { href:"contact.html",     label:"Contact",     on:true  },
-    { href:"ntv/",             label:"NTV",         on:true  }   // 11 Dec 2026 (Owen: "it should be in the menu"); opens on its code box
+    { href:"ntv/",             label:"NTV",         on:true, mark:NTV_MARK }   // opens on its code box; shown as the NTV wordmark (Owen, 25 Dec 2026)
   ];
 
   function esc(s){ return (s == null ? "" : String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -126,11 +123,11 @@
        on it, so the three files every page actually needs were the ones not
        being warmed. */
     var SHELL = [
-      "css/style.css?v=93",
-      "js/projects-data.js?v=53",
-      "js/image-sizes.js?v=19",
-      "js/main.js?v=9",
-      "js/menu.js?v=93",
+      "css/style.css?v=96",
+      "js/projects-data.js?v=59",
+      "js/image-sizes.js?v=22",
+      "js/main.js?v=10",
+      "js/menu.js?v=101",
       "js/theme.js?v=1",
       "js/loader3d.js?v=20",
       "js/loader3d-core.js?v=2",
@@ -139,11 +136,11 @@
     ];
     /* only materials.html and project.html load this one, so it is warmed with
        the page that needs it rather than on every hover anywhere. */
-    var MATERIALS_DATA = "js/materials-data.js?v=14";
-    var PROJECT_JS = "js/project.js?v=38";   // the product page script (2026-11-03)
+    var MATERIALS_DATA = "js/materials-data.js?v=15";
+    var PROJECT_JS = "js/project.js?v=43";   // the product page script (2026-11-03)
     var MV_LIB  = "js/vendor/model-viewer.min.js?v=2";
-    var MODEL_V = "?v=4";      // must match the model-viewer data-src in project.html
-    var MECH_V  = "?v=37";     // must match the mechanism iframe src in js/project.js
+    var MODEL_V = "?v=5";      // must match the model-viewer data-src in project.html
+    var MECH_V  = "?v=38";     // must match the mechanism iframe src in js/project.js
     var DWELL_MS = 400;
 
     function shell(){ SHELL.forEach(link); }
@@ -249,36 +246,17 @@
     var here = currentKey();
     var openLabel = "";
     if(known(P, here)) openLabel = categoryOf(P[here]);
-    /* OFF a project page there is no "current" category, and every one of them
-       used to start collapsed - so opening the menu on the home page showed
-       four category words and three links, and you had to expand something
-       before a single piece of work was visible. The menu's job on a portfolio
-       is to show the work, and with five projects across four categories the
-       panel is short enough to open them all. On a PROJECT page the behaviour
-       is unchanged: its own category opens and the others stay folded, so the
-       panel stays focused on where you are.
-       2 Nov 2026 (site review Q2): every category is open on every page,
-       project pages included. With five products in four groups, a folded
-       group cost one more click to learn the other products exist. The heads
-       stay, and still fold on a click. */
-    var openAll = true;
-
-    var html = '<nav class="menu-nav">';
-
-    g.labels.forEach(function(label, i){
-      var keys = g.buckets[label];
-      var id = "menu-cat-" + i;
-      var isOpen = openAll || (label === openLabel);
-      var items = keys.map(function(key){
-        var p = P[key];
-        var isHere = (key === here);
-        return '<a href="' + encodeURIComponent(key) + '.html"' +
-               (isHere ? ' class="is-here" aria-current="page"' : '') + '>' +
-               esc(p.title || key.toUpperCase()) + '</a>';
-      }).join("");
-
-      html +=
-        '<div class="menu-cat' + (isOpen ? ' open' : '') + '">' +
+    var file = location.pathname.replace(/^.*\//, "");
+    /* every link starts with / so it also works on the 404 page at any missing address (/foo/bar) */
+    function pageLink(href, inner, cls, name){
+      var isHere = file === href;
+      cls = [cls, isHere ? "is-here" : ""].filter(Boolean).join(" ");
+      return '<a href="/' + href + '"' + (cls ? ' class="' + cls + '"' : '') + (name ? ' aria-label="' + esc(name) + '"' : '') +
+             (isHere ? ' aria-current="page"' : '') + '>' + inner + '</a>';
+    }
+    // one fold: a heading button and the list it opens (Projects, and each group inside it)
+    function fold(id, label, isOpen, items, cls){
+      return '<div class="menu-cat' + (cls ? ' ' + cls : '') + (isOpen ? ' open' : '') + '">' +
           '<button type="button" class="menu-head" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="' + id + '">' +
             '<span class="menu-head-label">' + esc(label) + '</span>' +
             '<span class="menu-head-mark" aria-hidden="true"></span>' +
@@ -287,13 +265,27 @@
             '<div class="menu-cat-list">' + items + '</div>' +
           '</div>' +
         '</div>';
+    }
+
+    var groups = pageLink("all-projects.html", "All projects", "menu-all");
+    g.labels.forEach(function(label, i){
+      var keys = g.buckets[label];
+      var items = keys.map(function(key){
+        var p = P[key];
+        var isHere = (key === here);
+        return '<a href="/' + encodeURIComponent(key) + '.html"' +
+               (isHere ? ' class="is-here" aria-current="page"' : '') + '>' +
+               esc(p.title || key.toUpperCase()) + '</a>';
+      }).join("");
+
+      groups += fold("menu-cat-" + i, label, label === openLabel, items);
     });
 
-    html +=
+    var html = '<nav class="menu-nav">' +
+        fold("menu-projects", "Projects", false, groups, "menu-top") +
         '<div class="menu-links">' +
           EXTRA_PAGES.filter(function(x){ return x.on; }).map(function(x){
-            var here = location.pathname.replace(/^.*\//, "") === x.href;
-            return '<a href="' + x.href + '"' + (here ? ' class="is-here" aria-current="page"' : '') + '>' + esc(x.label) + '</a>';
+            return pageLink(x.href, x.mark || esc(x.label), "", x.mark ? x.label : "");
           }).join("") +
         '</div>' +
       '</nav>';
@@ -315,11 +307,11 @@
        Contact get the shell and their document; they have no loading screen and
        no heavy assets, so there is no tier 2 for them.
        Delegated on pointerover rather than bound per link because the panel is
-       rebuilt from data and the footer burger can open it on project pages. */
+       built from data. */
     overlay.addEventListener("pointerover", function(e){
       var a = e.target.closest && e.target.closest("a[href]");
       if(!a) return;
-      var href = a.getAttribute("href") || "";
+      var href = (a.getAttribute("href") || "").replace(/^\//, "");
       var m = href.match(/^([a-z0-9_-]+)\.html$/i);
       if(m && Object.prototype.hasOwnProperty.call(projects(), m[1])){
         NEWO_WARM.project(a, m[1]);
@@ -349,31 +341,26 @@
        is dropped by the browser and the next Tab starts again from the top of
        the page. Whenever the panel closes with focus inside it (Escape, or a
        link to a place on this same page), focus goes back to the burger that
-       opened it. Both burgers carry aria-expanded / aria-controls. */
-    var opener = null;
-    function burgers(){ return Array.prototype.slice.call(document.querySelectorAll("#burger, .foot-burger")); }
-    function setMenu(open, from){
+       opened it, which carries aria-expanded / aria-controls. */
+    var burger = document.getElementById("burger");
+    function setMenu(open){
       var hadFocus = overlay.contains(document.activeElement);
       overlay.classList.toggle("open", open);
-      if(open && from) opener = from;
-      burgers().forEach(function(btn){
-        btn.setAttribute("aria-expanded", open ? "true" : "false");
-        btn.setAttribute("aria-controls", "menu-overlay");
-        btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");   // review 14 Nov E2
-      });
+      if(burger){
+        burger.setAttribute("aria-expanded", open ? "true" : "false");
+        burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");   // review 14 Nov E2
+      }
       document.documentElement.classList.toggle("menu-open", open);         // review 14 Nov C8: no page scroll under the panel on touch
       if(!open && hadFocus){
-        var back = (opener && document.contains(opener)) ? opener : document.getElementById("burger");
-        if(back){ try { back.focus({ preventScroll:true }); } catch(e){ back.focus(); } }
+        if(burger){ try { burger.focus({ preventScroll:true }); } catch(e){ burger.focus(); } }
       }
     }
 
-    // one delegated click listener handles the header burger, the footer
-    // burger (added dynamically on project pages), link clicks, and clicks
-    // outside the panel.
+    // one delegated click listener handles the header burger, link clicks, and
+    // clicks outside the panel.
     document.addEventListener("click", function(e){
-      var toggle = e.target.closest("#burger, .foot-burger");
-      if(toggle){ e.preventDefault(); setMenu(!overlay.classList.contains("open"), toggle); return; }
+      var toggle = e.target.closest("#burger");
+      if(toggle){ e.preventDefault(); setMenu(!overlay.classList.contains("open")); return; }
       if(!overlay.classList.contains("open")) return;
       if(e.target.closest(".menu-head")) return;                           // category toggle, panel stays open
       var link = e.target.closest("#menu-overlay a");
@@ -396,39 +383,37 @@
       if(e.key === "Escape" && overlay.classList.contains("open")) setMenu(false);
     });
     /* Review 14 Nov 2026 (E2, WCAG 2.4.11): Tab out of the open panel closes it,
-       so focus never lands on a link hidden under the panel. The burgers count
-       as inside (they open and close it). */
+       so focus never lands on a link hidden under the panel. The burger counts
+       as inside (it opens and closes it). */
     document.addEventListener("focusin", function(e){
       if(!overlay.classList.contains("open")) return;
-      if(overlay.contains(e.target) || (e.target.closest && e.target.closest("#burger, .foot-burger"))) return;
+      if(overlay.contains(e.target) || (e.target.closest && e.target.closest("#burger"))) return;
       setMenu(false);
     });
 
-    var b = document.getElementById("burger");
-    if(b){ b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "menu-overlay"); }
-    // the footer burger is built late on some pages: label it once it exists
-    function labelFoot(){ burgers().forEach(function(btn){ if(!btn.hasAttribute("aria-expanded")){ btn.setAttribute("aria-expanded", overlay.classList.contains("open") ? "true" : "false"); btn.setAttribute("aria-controls", "menu-overlay"); } }); }
-    labelFoot(); window.addEventListener("load", labelFoot);
+    if(burger){ burger.setAttribute("aria-expanded", "false"); burger.setAttribute("aria-controls", "menu-overlay"); }
   }
 
   /* ---- FOOTER NOTE -----------------------------------------------------
-     One line under the footer marks on every page that has a footer: year,
-     email, Instagram, privacy. Added here because menu.js is the one script
-     every page loads; project pages build their footer late, so this runs at
-     DOMContentLoaded and again after load. */
+     The words either side of the footer wordmark, on every page that has a
+     footer: copyright at the left; Materials, Services, Email, Instagram and
+     Privacy at the right (Owen, 25 Dec 2026). Added here because menu.js is the
+     one script every page loads; project pages build their footer late, so this
+     runs at DOMContentLoaded and again after load. */
   function footNote(){
     var feet = document.querySelectorAll(".site-foot");
     for(var i = 0; i < feet.length; i++){
       if(feet[i].querySelector(".foot-note")) continue;
-      /* two halves, one each side of the wordmark, on the wordmark's own line
-         (css/style.css .foot-note): the footer gains no height */
-      var l = document.createElement("div"), r = document.createElement("div");
+      var l = document.createElement("div"), r = document.createElement("nav");
       l.className = "foot-note fn-l"; r.className = "foot-note fn-r";
-      l.innerHTML = '&copy; ' + new Date().getFullYear() + ' <span class="fn-s">Studio </span>NEWO<span class="fn-x">, Toronto</span>';
-      r.innerHTML = '<a href="mailto:owen@studionewo.com">Email</a>' +
-        '<span class="sep">/</span><a href="https://www.instagram.com/studio.newo" target="_blank" rel="noopener">Instagram</a>' +
-        '<span class="sep">/</span><a href="contact.html#privacy">Privacy</a>';
-      feet[i].appendChild(l); feet[i].appendChild(r);
+      r.setAttribute("aria-label", "Footer");
+      l.innerHTML = '&copy; ' + new Date().getFullYear() + ' Studio NEWO, Toronto';
+      r.innerHTML = '<a href="/materials.html">Materials</a>' +
+        '<a href="/solutions.html#services">Services</a>' +
+        '<a href="mailto:owen@studionewo.com">Email</a>' +
+        '<a href="https://www.instagram.com/studio.newo" target="_blank" rel="noopener">Instagram</a>' +
+        '<a href="/contact.html#privacy">Privacy</a>';
+      feet[i].insertBefore(l, feet[i].firstChild); feet[i].appendChild(r);
     }
   }
   if(document.readyState !== "loading") footNote(); else document.addEventListener("DOMContentLoaded", footNote);
@@ -483,11 +468,9 @@
    circle is 99.4% of the square, at 90px 99.7%; the bigger the mark, the
    nearer the true squared circle. The master files and the paths written in
    the pages stay the exact squared circle: this only changes how the mark is
-   drawn on a screen, and with JavaScript off the exact mark shows. The page
-   scripts that copy the header mark into the footer copy it as it is; fit()
-   then gives the copy its own drawing.
+   drawn on a screen, and with JavaScript off the exact mark shows.
 
-   It covers the header logo, the footer logo and the flat loading mark. Not
+   It covers the header logo and the flat loading mark. Not
    the wordmark or the burger (no thin joins).
    EVERYWHERE ELSE (Owen, 16 Nov 2026: "I want the updated logo with connected
    sides to be applied everywhere, tab icons and the site"): the tab and app
@@ -498,7 +481,7 @@
    ============================================================ */
 (function(){
   "use strict";
-  var VB = 280.89, TARGET = 0.2, SEL = ".site-home svg, .foot-home svg, #loader svg.ld-logo";
+  var VB = 280.89, TARGET = 0.2, SEL = ".site-home svg, #loader svg.ld-logo";
   var cache = {};
   /* ink in the screen pixel at the middle of a side, for a circle of radius R
      (in screen pixels) in a square N pixels wide */

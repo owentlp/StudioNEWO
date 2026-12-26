@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HALO · field and light</title>
+<script>/* DARK MODE: follow the page's ?theme test switch if it set one; else the system */
+(function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
+<style>
+  /* HALO, 24 Dec 2026. Same family as projects/trak, omni, flow and orbit: transparent canvas printed onto
+     the page, ink line art, text controls. Owen's pick: sample 1 of round 4 ("C1 with the whole coil"):
+     fine field lines through a glowing orb held clear of the red coil. A dimmer changes the light and the lines.
+     REMOVE THE ORB pops it up off the coil and carries it out to the side; the light follows the field (Owen, 24 Dec).
+
+     WHAT IS TRUE HERE
+     - The lines are the calculated field of four turns of wire (elliptic integrals), at the lamp's own
+       proportions from 00_Research (orb 82, coil round the bottom of it). Each line stands for a fixed amount of
+       flux, so turning the current down makes the lines close in on the coil and go out one by one.
+     - How hard the gas is driven = dimmer x the strength of the field at the orb's centre, which is also its average
+       over the whole orb (true of any field with no wire inside it). Starting takes more than keeping going.
+     - The glow leans toward the coil, where the field is strongest, and shrinks to that side as it weakens.
+     - Where the gas starts and stops (START, STOP) is chosen to read well: nothing has been measured on this
+       lamp, so no figures are shown. Movement is slowed down enormously, and the caption says so.
+     - The orb rests down in the coil, a hair clear of the wire, as on the real lamp. It cannot pass through the wire,
+       so it goes round the side to get underneath.
+
+     Fonts and mech-touch.js: loaded by the script at the bottom from ../../ when this file sits in
+     Website\projects\halo\, and from ../../Website/ while it sits in LI02_HALO\06_Graphics. */
+  :root{ --mono:"OCR-B Local","OCR B","OCR-B",ui-monospace,"Courier New",monospace; --red:#e2191b;
+    color-scheme:light dark; --ink:light-dark(#141414,#e9e7e2); --red-text:light-dark(#b5120f,#ff5a4f); --ink-2:light-dark(#5a5957,#a5a39e); }
+  :root[data-theme="light"]{ color-scheme:light; } :root[data-theme="dark"]{ color-scheme:dark; }
+  *{box-sizing:border-box;}
+  :root.alone{ background:light-dark(#ffffff,#131312); }   /* opened by itself: its own page colour. On the site it stays clear */
+  html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;}
+  .stage{position:relative;background:transparent;}
+  canvas{display:block;width:100%;height:auto;touch-action:pan-y;}
+  canvas.over{cursor:grab;} canvas.drag{cursor:grabbing;}
+  canvas:focus{outline:0;} canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;}
+  /* controls in flow under the drawing, on the page's left margin (FLOW's rule) */
+  .ui{display:flex;flex-direction:column;align-items:flex-start;padding:6px 0 0 9.574%;}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;margin:0 0 4px;}
+  /* the dimmer: FLOW's speed control */
+  .dim{display:flex;align-items:center;gap:12px;}
+  .dim span{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);}
+  .dim input{-webkit-appearance:none;appearance:none;width:170px;max-width:42vw;height:26px;margin:0;padding:0;
+    cursor:pointer;border-radius:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 1px no-repeat;}
+  .dim input::-webkit-slider-runnable-track{height:26px;background:transparent;}
+  .dim input::-moz-range-track{height:26px;background:transparent;}
+  .dim input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:7px;
+    background:var(--red);border:0;border-radius:0;cursor:pointer;}
+  .dim input::-moz-range-thumb{width:12px;height:12px;background:var(--red);border:0;border-radius:0;cursor:pointer;}
+  .dim input:focus{outline:0;} .dim input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .row button{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--red-text);background:transparent;border:0;padding:7px 0;cursor:pointer;border-radius:0;}
+  @media (hover:hover){ .row button:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px;} }
+  .row button{min-width:calc(14*(1ch + .08em));text-align:left;white-space:nowrap;}   /* the longer of its two labels: the row never re-wraps */
+  .row button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:46ch;font-size:10.5px;line-height:1.36;}
+  .desc{min-height:5.44em;}   /* four lines: the caption changes, the page does not move */
+  .hint{font-family:var(--mono);font-size:8.5px;line-height:1.36;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink);opacity:.62;white-space:nowrap;transition:opacity .3s ease;}
+  .hint.gone{opacity:0;}
+  .hint.on{color:var(--ink) !important;}   /* js/mech-touch.js sets a fixed ink colour when awake: unreadable in the dark theme */
+  @media (max-width:640px){ .ui{padding:10px 12px 0;} .row{gap:0 20px;} .dim input{max-width:33vw;} .row button{padding:11px 0;} .meta{font-size:11px;} .desc{min-height:8.16em;} }
+  @media (prefers-reduced-motion:reduce){ .hint{transition:none;} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" data-drag="yes" data-hint-in=".meta" data-hint-pos="last">
+      <canvas id="c" tabindex="0" role="slider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100"
+        aria-label="Where the glass orb is on its way round the coil. Diagram: magnetic field lines loop round a red wire coil and pass up through a glass orb, which glows neon orange without touching the coil. Right and up arrows carry the orb up, round the side and under the coil, left and down bring it back"></canvas>
+    </div>
+    <div class="ui">
+      <div class="row">
+        <label class="dim"><span>Dimmer</span><input id="dim" type="range" min="0" max="100" value="100" aria-label="Dimmer"></label>
+        <button id="away">Remove the orb</button>
+      </div>
+      <div class="meta"><span class="desc" id="desc" aria-live="polite"></span></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const BASE=/\/projects\//.test(location.pathname.replace(/\\/g,'/')) ? '../../' : '../../Website/';
+  const $=id=>document.getElementById(id), canvas=$('c'), ctx=canvas.getContext('2d'), dimEl=$('dim'), awayEl=$('away'), descEl=$('desc');
+  const reduceMQ=window.matchMedia('(prefers-reduced-motion: reduce)'), darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+
+  /* ---------- SIZES, mm. z = 0 at the middle of the coil ---------- */
+  const CR=35.2, CZ=[5.1,1.7,-1.7,-5.1], OR=41, ZO=30;    // coil radius, its four turns, orb radius, height of the orb's centre at rest
+  const END=104, LEFT=-81, TOP=83.7, DOWN=-56, OUT=[104,74];  // how far it can go each way; OUT = removed
+  /* the edges are elastic: past one, the orb gives less and less, and never more than GIVE. No corner in it, so no bump */
+  const GIVE=14, PULL=28, soft=(v,lo,hi,g=GIVE)=>v<lo?lo-g*(lo-v)/(g+lo-v):v>hi?hi+g*(v-hi)/(g+v-hi):v;   // PULL: how far the hand can wind it up, so it comes back at once
+  const softX=v=>soft(v,LEFT,END), softZ=v=>soft(v,DOWN,TOP), hold=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  /* the glass cannot pass through the wire: KEEP is the closest the orb's centre comes to a turn. Given a place, how far
+     inside that it is and which way is out; d < 0 = clear. Two turns matter in side view, one each side */
+  const KEEP=OR+1.3;
+  function clash(X,Z,side){ const c=hold(Z,CZ[3],CZ[0]), dx=X-side*CR, dz=Z-c, q=Math.hypot(dx,dz)||1; return {d:KEEP-q,x:dx/q,z:dz/q}; }
+  function clear(X,Z){ for(let i=0;i<12;i++) for(const s of [1,-1]){ const c=clash(X,Z,s); if(c.d>0){ X+=c.x*c.d; Z+=c.z*c.d; } } return [X,Z]; }
+  /* from here toward there in small steps, sliding on the wire: as far as the glass can really go that way */
+  function reach(X,Z,tx,tz){ for(let i=0;i<200;i++){ const dx=tx-X, dz=tz-Z, q=Math.hypot(dx,dz); if(q<.01) break; const s=Math.min(1,2/q), w=clear(X+dx*s,Z+dz*s); if(Math.hypot(w[0]-X,w[1]-Z)<.02) break; X=w[0]; Z=w[1]; } return [X,Z]; }
+  /* the way round for the button and the keys: up out of the coil, over the side, and under it. 0 = at rest, 1 = under.
+     Left of the coil it is mirrored */
+  const WAY=[[0,ZO],[12,46],[34,66],[68,70],[92,44],[94,0],[84,-40],[46,-56],[0,-36]];
+  const way=p=>{ const f=hold(p,0,1)*(WAY.length-1), i=Math.min(WAY.length-2,Math.floor(f)), a=WAY[i], b=WAY[i+1]; return [a[0]+(b[0]-a[0])*(f-i),a[1]+(b[1]-a[1])*(f-i)]; };
+  function near(X,Z){ let best=0,m=1e9; for(let i=0;i<=160;i++){ const w=way(i/160), q=Math.hypot(Math.abs(X)-w[0],Z-w[1]); if(q<m){ m=q; best=i/160; } } return best; }
+
+  const RS=[4,7,9.5,12,14.5,17,19.5,22,24.5,27,29.5,31.8];    // where the lines cross the coil's middle with the dimmer full up (Owen's pick)
+  const R_END=33;                                             // a line that closes in this far has gone into the coil
+
+  /* ---------- THE FIELD ---------- */
+  function KE(m){ let a=1,g=Math.sqrt(1-m),c=Math.sqrt(m),s=m/2,p=.5;
+    for(let i=0;i<6;i++){ const n=(a+g)/2; c=(a-g)/2; g=Math.sqrt(a*g); a=n; p*=2; s+=p*c*c; }
+    const K=Math.PI/2/a; return [K,K*(1-s)]; }
+  function psi(r,z){ let t=0; for(const h of CZ){ const m=Math.min(.999999,4*CR*r/((CR+r)*(CR+r)+(z-h)*(z-h))), k=KE(m); t+=Math.sqrt(CR*r/m)*((1-m/2)*k[0]-k[1]); } return t; }
+  /* one closed line, upper half, from the coil's middle plane out and back to it, set out on N points that sit
+     closer together near the coil, so neighbouring lines can be blended */
+  const N=72;
+  function trace(r0){
+    let r=r0,z=0; const P=[[r,0,0]]; let u=0;
+    const dir=(r,z,e)=>{ const a=psi(r,z-e)-psi(r,z+e), b=psi(r+e,z)-psi(r-e,z), n=Math.hypot(a,b)||1; return [a/n,b/n]; };
+    for(let i=0;i<900;i++){
+      const q=Math.hypot(r-CR,z), h=Math.max(.15,.06*q), e=Math.min(.05+.002*q,r*.4);
+      const d=dir(r,z,e), m=dir(Math.max(.01,r+d[0]*h/2),z+d[1]*h/2,e);
+      const r1=r+m[0]*h, z1=z+m[1]*h;
+      if(z1<=0 && i>2){ const f=z/(z-z1); r+=(r1-r)*f; z=0; u+=h*f/q; P.push([r,0,u]); break; }
+      r=r1; z=z1; u+=h/q; P.push([r,z,u]);
+    }
+    const out=new Float32Array(N*2); let j=0;
+    for(let i=0;i<N;i++){ const t=u*i/(N-1); while(j<P.length-2&&P[j+1][2]<t) j++;
+      const a=P[j],b=P[j+1],f=Math.min(1,Math.max(0,(t-a[2])/((b[2]-a[2])||1))); out[2*i]=a[0]+(b[0]-a[0])*f; out[2*i+1]=a[1]+(b[1]-a[1])*f; }
+    return out;
+  }
+  const LIB=[]; for(let r=RS[0];r<=R_END+.01;r+=.3) LIB.push({r:r,f:psi(r,0),p:trace(r)});
+  const FLUX=RS.map(r=>psi(r,0));
+  /* line i with the current at k: the loop holding the same flux in the weaker field. null = gone into the coil */
+  function line(i,k){
+    const f=FLUX[i]/Math.max(k,1e-6); if(f>=LIB[LIB.length-1].f) return null;
+    let j=0; while(j<LIB.length-2&&LIB[j+1].f<f) j++;
+    const a=LIB[j],b=LIB[j+1],t=Math.max(0,(f-a.f)/(b.f-a.f)),p=new Float32Array(N*2);
+    for(let n=0;n<N*2;n++) p[n]=a.p[n]+(b.p[n]-a.p[n])*t;
+    return {p:p,r:a.r+(b.r-a.r)*t};
+  }
+  /* how hard the field drives the gas with the orb's centre here: the field's strength there. 1 = home, dimmer full up */
+  function strength(x,z){ const r=Math.max(.5,Math.abs(x)), e=.05; return Math.hypot(psi(r,z+e)-psi(r,z-e),psi(r+e,z)-psi(r-e,z))/(2*e*r); }
+  const B0=strength(0,ZO), drive=()=>strength(x,z)/B0;
+  const START=.13, STOP=.085;                                                              // chosen, not measured
+
+  /* ---------- LAYOUT: logical units, the canvas scales to its width ---------- */
+  const FADE=122, FZ=12, ABOVE=137, BELOW=112;          // mm above and below the coil's middle; the lines fade out FADE from a point FZ up
+  let inkKey='', W=940,H=0,S=2.6,CX=0,Y0=0,F=1,scale=1;
+  function solo(){ try{ return parent===window ? null : !!parent.document.querySelector('.cad-hiw.solo-mech'); }catch(e){ return false; } }
+  function resize(){
+    const cssW=canvas.parentElement.clientWidth||940, phone=cssW<640, s=solo();
+    W=phone?470:940; S=phone?1.48:2.6; CX=phone?235:90+S*FADE;          // wide: the field starts at 90, where the page's edge is; phone: centred, the removed orb just inside
+    /* the page pulls this frame up under the how-it-works text: 28% beside a 3D model, 13 to 14% alone, 20% stacked on a phone.
+       Nothing is drawn in that band. On its own (no page round it) there is no band. */
+    const top=s===null?14:s?(phone?72:112):(phone?98:272);
+    F=Math.max(1,W/cssW); Y0=top+S*ABOVE; H=Math.round(Y0+S*BELOW);
+    const dpr=Math.min(window.devicePixelRatio||1,2); let w=Math.round(cssW*dpr), h=Math.round(cssW*H/W*dpr);
+    const MAX=2600000; if(w*h>MAX){ const k=Math.sqrt(MAX/(w*h)); w=Math.round(w*k); h=Math.round(h*k); }
+    canvas.width=w; canvas.height=h; scale=w/W; inkKey=''; draw(); postHeight();
+  }
+  let INK,PAPER,DARK;
+  /* the page round it decides if it says so (data-theme), now or later; otherwise the system does */
+  let pageRoot=null; try{ if(parent!==window) pageRoot=parent.document.documentElement; }catch(e){}
+  function setTheme(){ const me=document.documentElement; if(pageRoot){ const v=pageRoot.getAttribute('data-theme'); if(v) me.setAttribute('data-theme',v); else me.removeAttribute('data-theme'); }
+    const t=me.getAttribute('data-theme'); DARK=t?t==='dark':darkMQ.matches; INK=DARK?[233,231,226]:[20,20,20]; PAPER=DARK?'19,19,18':'255,255,255'; }
+  if(parent===window) document.documentElement.classList.add('alone');
+  if(pageRoot&&window.MutationObserver) new MutationObserver(()=>{ setTheme(); inkKey=''; wake(); }).observe(pageRoot,{attributes:true,attributeFilter:['data-theme']});
+  setTheme(); if(darkMQ.addEventListener) darkMQ.addEventListener('change',()=>{ setTheme(); inkKey=''; wake(); });
+
+  /* ---------- STATE ---------- */
+  let k=1, kT=1, x=0, z=ZO, X=0, Z=ZO, vx=0, vz=0, xT=0, zT=ZO, xS=0, zS=ZO, feel=null, goal=null, side=1, stuck=0, lit=true, b=1, phase=0, calm=1, dragging=false, visible=true, running=false, last=0, shown='';
+  const wantB=()=>{ if(!lit) return 0; return Math.min(1,.12+.88*Math.pow(Math.max(0,(k*drive()-STOP)/(1-STOP)),.9)); };
+  function gas(){ const d=k*drive(); if(lit&&d<STOP) lit=false; else if(!lit&&d>START) lit=true; }
+
+  /* ---------- DRAWING ---------- */
+  const mix=(a,c,t)=>a.map((v,i)=>Math.round(v+(c[i]-v)*t));
+  function coil(a0,a1){ ctx.strokeStyle='#e2191b'; ctx.lineWidth=1.3*S; for(const z of CZ){ ctx.beginPath(); ctx.ellipse(CX,Y0-S*z,S*CR,S*CR*.2,0,a0,a1); ctx.stroke(); } }
+  function orbPath(){ ctx.beginPath(); ctx.arc(CX+S*x,Y0-S*z,S*OR,0,Math.PI*2); }
+  function fadeInk(c2,rgb,al){ const g=c2.createRadialGradient(CX,Y0-S*FZ,0,CX,Y0-S*FZ,S*FADE), c=rgb.join(','); g.addColorStop(0,`rgba(${c},${al})`); g.addColorStop(.55,`rgba(${c},${al})`); g.addColorStop(1,`rgba(${c},0)`); return g; }
+  /* the lines as paths, kept until the dimmer or the size changes. Each half starts at the coil's middle and stops once
+     it is past the fade. Lines at full strength share one path; one on its way into the coil has its own */
+  let kept=null, keptKey='';
+  function fieldPaths(){
+    const key=k+'|'+S+'|'+Y0; if(key===keptKey) return kept; keptKey=key;
+    const full={up:new Path2D(),dn:new Path2D(),a:1}; kept=[full];
+    for(let i=0;i<RS.length;i++){ const l=line(i,k); if(!l) continue; const p=l.p, a=Math.min(1,(R_END-l.r)/1.2);
+      let q=full; if(a<1){ q={up:new Path2D(),dn:new Path2D(),a:Math.max(0,a)}; kept.push(q); }
+      for(const s of [1,-1]) for(const v of [1,-1]){ const path=v>0?q.up:q.dn; path.moveTo(CX+s*S*p[0],Y0);
+        for(let n=1;n<N;n++){ path.lineTo(CX+s*S*p[2*n],Y0-v*S*p[2*n+1]); if(Math.hypot(p[2*n],p[2*n+1])>FADE+FZ+4) break; }
+      } }
+    return kept;
+  }
+  /* the lines are drawn once into a picture of their own and that is copied each frame: nothing heavy happens while the
+     orb moves. A second picture in dark ink is for the part over the lit orb in the dark theme */
+  const layers=[document.createElement('canvas'),document.createElement('canvas')], BLACK=[20,20,20];
+  function lines(){
+    const key=k+'|'+canvas.width+'|'+canvas.height+'|'+DARK; if(key===inkKey) return; inkKey=key;
+    const ps=fieldPaths();
+    layers.forEach((cv,i)=>{ if(i&&!DARK) return; if(cv.width!==canvas.width||cv.height!==canvas.height){ cv.width=canvas.width; cv.height=canvas.height; }
+      const c=cv.getContext('2d'); c.setTransform(scale,0,0,scale,0,0); c.clearRect(0,0,W,H); c.lineWidth=Math.max(.5*S,.75*F); c.strokeStyle=fadeInk(c,i?BLACK:INK,.42+.32*k);
+      for(const q of ps){ c.globalAlpha=q.a; c.stroke(q.up); c.stroke(q.dn); } c.globalAlpha=1; });
+  }
+  const copy=i=>{ ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(layers[i],0,0); ctx.setTransform(scale,0,0,scale,0,0); };   // pixel for pixel
+  /* the field reversing: short darker lengths slide along the lines, one way, then the other. They fade out while the orb
+     or the dimmer is moving, so the movement has the whole frame to itself */
+  function pulses(rgb){
+    const v=calm*Math.abs(Math.cos(phase))*(.25+.75*k); if(v<.02||reduceMQ.matches) return;
+    ctx.lineWidth=Math.max(.66*S,.95*F); ctx.strokeStyle=fadeInk(ctx,rgb,.7); ctx.setLineDash([7*S,17*S]); const o=S*20*Math.sin(phase);
+    for(const q of fieldPaths()){ ctx.globalAlpha=q.a*v; ctx.lineDashOffset=-o; ctx.stroke(q.up); ctx.lineDashOffset=o; ctx.stroke(q.dn); }
+    ctx.setLineDash([]); ctx.globalAlpha=1;
+  }
+  function draw(){
+    ctx.setTransform(scale,0,0,scale,0,0); ctx.clearRect(0,0,W,H);
+    const ox=CX+S*x, cy=Y0-S*z, lean=(14+13*(1-Math.min(1,drive())))/Math.hypot(x,z), gx=ox-S*x*lean, gy=cy+S*z*lean;   // gx, gy: the bright core, pulled toward the coil
+    coil(Math.PI,2*Math.PI);
+    if(b>.003){   // the neon: a soft red-orange ball, its bright core on the coil's side; dimmer = smaller, redder core
+      orbPath(); ctx.fillStyle=`rgba(${PAPER},${Math.min(1,b*2)})`; ctx.fill();
+      const g=ctx.createRadialGradient(gx,gy,0,gx,gy,S*(37+20*b)), al=Math.pow(b,.38);
+      [[0,mix([246,112,64],[255,246,216],b),1],[.22,mix([242,94,52],[255,224,142],b),1],[.46,mix([234,72,42],[255,145,64],b),1],[.72,mix([220,54,36],[244,80,44],b),.6+.25*b],[1,[226,50,42],.12+.23*b]]
+        .forEach(c=>g.addColorStop(c[0],`rgba(${c[1].join(',')},${c[2]*al})`));
+      ctx.fillStyle=g; ctx.fill();
+    }
+    lines();
+    if(DARK&&b>.003){   // pale lines on the dark page turn to ink where they cross the lit orb
+      const t=Math.min(1,b*1.6);
+      ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.arc(ox,cy,S*OR,0,Math.PI*2); ctx.clip('evenodd'); copy(0); pulses(INK); ctx.restore();
+      ctx.save(); orbPath(); ctx.clip(); if(t<1){ ctx.globalAlpha=1-t; copy(0); } ctx.globalAlpha=t; copy(1); ctx.globalAlpha=1; pulses(mix(INK,BLACK,t)); ctx.restore();
+    } else { copy(0); pulses(INK); }
+    orbPath(); ctx.strokeStyle=`rgb(${INK.join(',')})`; ctx.lineWidth=Math.max(.9*S,1.1*F); ctx.stroke();
+    coil(0,Math.PI);
+  }
+
+  /* ---------- WORDS ---------- */
+  const COPY={
+    none:'No current, no field. The coil and the orb are dark.',
+    weak:'Alternating current in the coil makes a magnetic field that keeps reversing. It is too weak here to light the neon. Turn the dimmer up.',
+    lit:'The coil\u2019s field keeps reversing and drives electrons round inside the glass. They hit neon atoms, which light up. The coil never touches the orb. Slowed down to show.',
+    edge:'Further from the coil the orb catches less of the field, so the neon dims. The glow shrinks toward the coil.',
+    far:'The field gets weaker away from the coil. Out here it is too weak to light the neon. Bring the orb back to the coil.'
+  };
+  function describe(){
+    const key=lit?(drive()<.6?'edge':'lit'):kT===0&&k<.003?'none':drive()<START?'far':'weak';
+    if(key!==shown){ shown=key; descEl.textContent=COPY[key]; postHeight(); }
+    const tx=dragging?x:goal===null?softX(xT):side*way(goal)[0], tz=dragging?z:goal===null?softZ(zT):way(goal)[1], d=goal===null?near(tx,tz):goal, h=String(Math.round(d*100)); if(canvas.getAttribute('aria-valuenow')!==h) canvas.setAttribute('aria-valuenow',h);
+    const vt=(Math.hypot(tx,tz-ZO)<3?'Resting in the coil':tx===OUT[0]&&tz===OUT[1]?'Removed':(tz<-20&&Math.abs(tx)<50?'Under the coil, ':Math.abs(tx)<40?'Above the coil, ':'Beside the coil, ')+h+' percent of the way round')+', '+(lit?'lit':'dark'); if(canvas.getAttribute('aria-valuetext')!==vt) canvas.setAttribute('aria-valuetext',vt);
+    const w=gone()?'Put it back':'Remove the orb'; if(awayEl.textContent!==w) awayEl.textContent=w;
+  }
+
+  /* ---------- LOOP: runs while the drawing is on screen; with reduced motion only while something changes ---------- */
+  /* The orb is on springs, one across and one up. X, Z is where the springs have it; x, z is where it is drawn, which
+     differs only past an edge. Every change of mind keeps its speed, so it never jumps.
+       PRESS  the button and the keys: quick up with a little pop, slower across
+       (they follow the way round the coil, always aiming a little ahead)
+       HELD   in the hand: close behind the finger, enough to take the jitter out
+       LOOSE  let go: glides on a little, and springs back if it is past an edge
+     w = how quick, d = how damped (1 = no bounce), lead = the target itself is eased in over this many seconds */
+  const PRESS={wx:3.6,dx:1,wz:8,dz:.78,lead:.07}, HELD={wx:32,dx:1,wz:32,dz:1,lead:0}, LOOSE={wx:7.5,dx:.8,wz:7.5,dz:.8,lead:0}; feel=PRESS;
+  function move(dt,still){
+    if(still){ if(goal!==null){ const w=way(goal); xT=side*w[0]; zT=w[1]; } const w=goal===null?reach(X,Z,xT,zT):[xT,zT]; X=xS=w[0]; Z=zS=w[1]; if(!dragging){ xT=X; zT=Z; } vx=vz=0; }
+    else if(dragging||X!==xT||Z!==zT){
+      if(goal!==null){ const p=near(X,Z), a=Math.abs(goal-p)<.17?goal:p+.17*Math.sign(goal-p), w=way(a); xT=side*w[0]; zT=w[1]; }
+      const X0=X, Z0=Z;
+      for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n,f=feel;n>0;n--){
+        const e=f.lead?1-Math.exp(-h/f.lead):1; xS+=(xT-xS)*e; zS+=(zT-zS)*e;
+        vx+=(f.wx*f.wx*(xS-X)-2*f.dx*f.wx*vx)*h; vz+=(f.wz*f.wz*(zS-Z)-2*f.dz*f.wz*vz)*h;
+        /* the wire: the nearer it is, the slower the orb may still come at it, so it sinks in softly and then only slides round */
+        for(const s of [1,-1]){ const c=clash(X,Z,s), g=Math.max(0,-c.d), v=vx*c.x+vz*c.z, most=-(12*g+.6*g*g); if(v<most){ vx+=(most-v)*c.x; vz+=(most-v)*c.z; } }
+        const px=X, pz=Z, w=clear(X+vx*h,Z+vz*h); if(Math.hypot(w[0]-X-vx*h,w[1]-Z-vz*h)>1e-6){ vx=(w[0]-px)/h; vz=(w[1]-pz)/h; } X=w[0]; Z=w[1];
+      }
+      /* leaning on the wire with nowhere to go: that is where it stays */
+      stuck=!dragging&&Math.hypot(X-X0,Z-Z0)<dt&&Math.hypot(xT-X,zT-Z)>.5?stuck+dt:0; if(stuck>.25){ goal=null; xT=X; zT=Z; }
+      if(!dragging&&Math.abs(xT-X)<.15&&Math.abs(vx)<1.5&&Math.abs(zT-Z)<.15&&Math.abs(vz)<1.5){ X=xS=xT; Z=zS=zT; vx=vz=0; }
+    }
+    x=softX(X); z=softZ(Z);
+  }
+  function frame(now){
+    if(!visible){ running=false; return; }
+    const still=reduceMQ.matches, dt=Math.max(0,Math.min(.1,(now-last)/1000)); last=now;
+    const go=(v,t,tau,e)=>{ if(still) return t; const n=v+(t-v)*(1-Math.exp(-dt/tau)); return Math.abs(t-n)<e?t:n; };
+    k=go(k,kT,.07,.0005); move(still?0:dt,still);
+    gas(); b=go(b,wantB(),.1,.002);
+    const busy=dragging||k!==kT||X!==xT||Z!==zT; calm=busy?go(calm,0,.05,.01):go(calm,1,.5,.01);
+    if(!still) phase=(phase+dt*2*Math.PI/5)%(2*Math.PI);
+    describe(); draw();
+    if(still && k===kT && X===xT && Z===zT && b===wantB()){ running=false; return; }
+    requestAnimationFrame(frame);
+  }
+  function wake(){ if(!running&&visible){ running=true; last=performance.now(); requestAnimationFrame(frame); } }
+  if(reduceMQ.addEventListener) reduceMQ.addEventListener('change',wake);
+
+  /* ---------- CONTROLS ---------- */
+  dimEl.addEventListener('input',()=>{ kT=(+dimEl.value)/100; wake(); });
+  const gone=()=>dragging?Math.hypot(x,z-ZO)>26:goal===null?Math.hypot(softX(xT),softZ(zT)-ZO)>26:goal>.2;
+  function to(nx,nz,f){ const w=clear(hold(nx,LEFT,END),hold(nz,DOWN,TOP)); xT=w[0]; zT=w[1]; xS=X; zS=Z; feel=f; goal=null; stuck=0; wake(); }
+  function round(p){ const w=way(p); side=X<-1?-1:1; to(side*w[0],w[1],PRESS); goal=p; }
+  /* home from wherever it is, by the way round if it is beside or under the coil */
+  awayEl.addEventListener('click',()=>{ if(gone()) round(0); else to(OUT[0],OUT[1],PRESS); });
+  /* the keys carry it along the way round: up, over the side, under */
+  canvas.addEventListener('keydown',e=>{ const d={ArrowRight:.04,ArrowUp:.04,ArrowLeft:-.04,ArrowDown:-.04,PageUp:.16,PageDown:-.16,Home:-9,End:9}[e.key]; if(!d||e.ctrlKey||e.metaKey||e.altKey) return;
+    e.preventDefault(); round(hold(Math.round(((goal===null?near(xT,zT):goal)+d)*100)/100,0,1)); });
+  const at=e=>{ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; };
+  const onOrb=p=>Math.hypot(p[0]-CX-S*x,p[1]-(Y0-S*z))<S*OR+10*F;
+  let grab=null;
+  canvas.addEventListener('pointerdown',e=>{ if(e.button) return; const p=at(e); if(!onOrb(p)) return;
+    grab={p:p,x:X,z:Z,id:e.pointerId}; dragging=true; goal=null; feel=HELD; xT=X; zT=Z; wake(); canvas.classList.add('drag'); try{ canvas.setPointerCapture(e.pointerId); }catch(x){} });
+  canvas.addEventListener('pointermove',e=>{ const p=at(e); if(!grab){ canvas.classList.toggle('over',onOrb(p)); return; }
+    if(e.pointerId!==grab.id) return; feel=HELD; goal=null; xT=soft(grab.x+(p[0]-grab.p[0])/S,LEFT,END,PULL); zT=soft(grab.z-(p[1]-grab.p[1])/S,DOWN,TOP,PULL); wake(); });
+  const drop=e=>{ if(grab&&e.pointerId===grab.id){ grab=null; dragging=false; canvas.classList.remove('drag');
+    const s=Math.min(1,700/(Math.hypot(vx,vz)||1)); vx*=s; vz*=s; const w=reach(X,Z,hold(X+vx*.16,LEFT,END),hold(Z+vz*.16,DOWN,TOP)); to(w[0],w[1],LOOSE); } };
+  canvas.addEventListener('pointerup',drop); canvas.addEventListener('pointercancel',drop); canvas.addEventListener('lostpointercapture',drop);
+
+  /* ---------- THE PAGE ROUND IT ---------- */
+  function postHeight(){ if(window.parent!==window) window.parent.postMessage({type:'mechHeight',height:Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)},'*'); }
+  let onScreen=true; const vis=()=>{ visible=onScreen&&!document.hidden; if(visible) wake(); };
+  window.addEventListener('message',ev=>{ const d=ev.data; if(d&&d.type==='mechVisible'){ onScreen=!!d.visible; vis(); } });
+  document.addEventListener('visibilitychange',vis);
+  window.addEventListener('resize',resize);
+  describe(); resize(); wake();
+  if(window.FontFace&&document.fonts){ const f=new FontFace('OCR-B Local','url("'+BASE+'fonts/ocr-b.woff2") format("woff2")'); document.fonts.add(f); f.load().then(postHeight,()=>{}); }
+  window.addEventListener('load',()=>{ resize(); });
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  const sc=document.createElement('script'); sc.src=BASE+'js/mech-touch.js?v=4'; document.body.appendChild(sc);
+  if(/[?&]debug/.test(location.search)) window.HALO={draw:draw,drive:drive,get s(){ return {X:X,Z:Z,k:k,x:x,z:z,calm:calm,lit:lit,b:b}; }};
+})();
+</script>
+</body>
+</html>

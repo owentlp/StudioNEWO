@@ -29,7 +29,7 @@
      so relative paths would resolve against the wrong folder and the page would
      arrive unstyled with a broken logo. That is exactly what the old standalone
      version did from anywhere but the site root. -->
-<link rel="stylesheet" href="/css/style.css?v=93">
+<link rel="stylesheet" href="/css/style.css?v=96">
 <style>
   .fourofour{min-height:64vh; display:flex; flex-direction:column; justify-content:center;}
   .fourofour .code{font-family:var(--disp); font-style:italic; font-weight:400;
@@ -72,22 +72,16 @@
   </div>
   <p class="path" id="badpath"></p>
 </main>
-<!-- Footer, mirroring the header: logo bottom-left, wordmark centre, burger
-     right. Project pages have carried one for a while; these pages just
-     stopped at the end of their content, which on a wide screen left the
-     reader in a field of paper with no way onward except the burger they had
-     to remember was up there. Same markup, same marks, built from the page's
-     own header SVGs by js/main.js so there is one copy of each path. -->
+<!-- Footer, mirroring the header wordmark: js/main.js copies it in from the
+     header, js/menu.js FOOTER NOTE adds the words either side. -->
 <footer class="site-foot" data-autofoot>
-  <a class="foot-home" href="/index.html" aria-label="Studio NEWO home"></a>
   <div class="foot-wordmark" role="img" aria-label="NEWO"></div>
-  <button class="foot-burger" type="button" aria-label="Open menu"></button>
 </footer>
 
 
-<script src="/js/projects-data.js?v=53"></script>
-<script src="/js/main.js?v=9"></script>
-<script src="/js/menu.js?v=93"></script>
+<script src="/js/projects-data.js?v=59"></script>
+<script src="/js/main.js?v=10"></script>
+<script src="/js/menu.js?v=101"></script>
 <script>
 /* Echo back the path that missed - handy when a 404 comes from a typo or a
    stale link, since you can see at a glance what was actually requested.

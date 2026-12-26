@@ -107,7 +107,7 @@
      js/vendor/model-viewer.min.js?v=2 (4.2.2, see js/vendor/README.txt) with
      the Draco decoder beside it in js/vendor/draco/. MV_SRC in the script
      below names the file; bump its ?v= when the vendored copy changes. -->
-<link rel="stylesheet" href="css/style.css?v=93">
+<link rel="stylesheet" href="css/style.css?v=96">
 </head>
 <body class="proj-body" data-project="loots">
 <a class="skip-link" href="#content">Skip to content</a>
@@ -152,7 +152,7 @@
 <div class="hs-row"><dt>YEAR</dt><dd>2025</dd></div>
 <div class="hs-row"><dt>SIZE</dt><dd>17.5 x 12.75 x 18 in (445 x 324 x 457 mm)</dd></div>
 <div class="hs-row"><dt>STATUS</dt><dd>Built</dd></div>
-<div class="hs-row"><dt>MATERIALS</dt><dd><a href="materials.html?for=loots#pine-spruce">Pine</a> / Steel screws</dd></div>
+<div class="hs-row"><dt>MATERIALS</dt><dd><a href="materials.html?for=loots#pine-spruce">Pine</a> / <a href="materials.html?for=loots#steel-screws">Steel screws</a></dd></div>
 <div class="hs-row"><dt>EXHIBITED</dt><dd>Exhibited Design for Disassembly, 2025</dd></div>
 </dl></div>
 </section>
@@ -171,14 +171,15 @@
        screen you want scrubbing, unlike the muted inline loops. -->
   <video id="lbVid" playsinline controls loop hidden></video>
   <button class="lb-next" id="lbNext" aria-label="Next item">&rarr;</button>
+  <span class="ph-cap lb-cap" id="lbCap" aria-live="polite"><span></span></span>
   <span class="lb-count" id="lbCount"></span>
 </div>
 
-<script src="js/projects-data.js?v=53"></script>
-<script src="js/materials-data.js?v=14"></script>
+<script src="js/projects-data.js?v=59"></script>
+<script src="js/materials-data.js?v=15"></script>
 <!-- intrinsic dimensions of the hero + gallery photos, so their boxes are
      reserved before the files land (no reflow) and srcset can be emitted -->
-<script src="js/image-sizes.js?v=19"></script>
+<script src="js/image-sizes.js?v=22"></script>
 <!-- project pages hold the loader until their hero photo, hero clip, fonts,
      mechanism and near photos are in, and the 3D model's space is reserved
      (holdLoader in js/project.js); this flag tells main.js to hand reveal
@@ -188,9 +189,9 @@
    itself fails to arrive (GitHub Pages answered one request with a 503 during a
    deploy), the loading screen never cleared. This one lives in the page. */
 setTimeout(function(){ document.body.classList.add("ready"); }, 15000);</script>
-<script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=93"></script>
+<script src="js/main.js?v=10"></script>
+<script src="js/menu.js?v=101"></script>
 <!-- the page script lives in js/project.js (moved out 2026-11-03 so it caches across the five products) -->
-<script src="js/project.js?v=38"></script>
+<script src="js/project.js?v=43"></script>
 </body>
 </html>

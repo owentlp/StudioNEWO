@@ -35,7 +35,7 @@
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
 <link rel="preload" href="fonts/gost-typeb-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ocr-b.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=93">
+<link rel="stylesheet" href="css/style.css?v=96">
 <style>
   /* page-specific layout only (rebuilt 2026-10-08). One flat page: every
      material in use is visible on one scroll, no accordions. Each category is
@@ -155,7 +155,7 @@
 <p>Used in: <a href="loots.html">LOOTS</a></p>
 <p>High strength-to-weight ratio. Prone to tear-out during machining.</p>
 <h3>Baltic birch plywood</h3>
-<p>Used in: <a href="neb.html">NEB</a></p>
+<p>Used in: <a href="trak.html">TRAK</a>, <a href="neb.html">NEB</a></p>
 <p>Void-free cross-banded layers. High structural rigidity for tension mechanics. Edges can remain exposed.</p>
 </section>
 <section data-static>
@@ -165,11 +165,20 @@
 <p>Used in: <a href="omni.html">OMNI</a></p>
 <p>Granular finish. High thermal conductivity. Used for acoustic diffusion and heat sinks.</p>
 <h3>Machined aluminum (6061/7075)</h3>
-<p>Used in: <a href="trak.html">TRAK</a>, <a href="omni.html">OMNI</a>, <a href="tape.html">TAPE</a></p>
+<p>Used in: <a href="trak.html">TRAK</a>, <a href="omni.html">OMNI</a>, <a href="tape.html">TAPE</a>, <a href="orbit.html">ORBIT</a></p>
 <p>High precision tolerances. Used for structural standoffs and rigid chassis.</p>
 <h3>Mild sheet steel</h3>
 <p>Used in: <a href="flow.html">FLOW</a>, <a href="tape.html">TAPE</a></p>
 <p>Formable, punches clean, welds easily with TIG or MIG. Used for folded housings and weighted bases.</p>
+<h3>Steel screws</h3>
+<p>Used in: <a href="loots.html">LOOTS</a></p>
+<p>Wood screws as the only fasteners, with no glue and no brackets. Back them out and the parts are flat stock again.</p>
+<h3>Copper</h3>
+<p>Used in: <a href="orbit.html">ORBIT</a></p>
+<p>Thin cores inside aluminum struts, there to pull the heat out of an LED head.</p>
+<h3>Sterling silver</h3>
+<p>Used in: <a href="sooke.html">SOOKE</a>, <a href="flip.html">FLIP</a></p>
+<p>Cut from sheet and stacked, or mitred from bar, then soldered. It can be repolished, or recycled at full value.</p>
 </section>
 <section data-static>
 <h2>GLASS</h2>
@@ -182,11 +191,30 @@
 <p>Used for components housed near heat sources or high-frequency fields.</p>
 </section>
 <section data-static>
+<h2>MINERALS</h2>
+<p>Used for what they do with light: a pattern that splits it into colour, or a stone that holds one.</p>
+<h3>Silicon wafer</h3>
+<p>Used in: <a href="orbit.html">ORBIT</a></p>
+<p>An 8 in (200 mm) disc with a fine pattern on its face. The pattern splits a beam of light into rainbow diffraction and thin-film colour.</p>
+<h3>Ruby</h3>
+<p>Used in: <a href="flip.html">FLIP</a></p>
+<p>A pink cabochon in a round silver bezel.</p>
+<h3>Sapphire</h3>
+<p>Used in: <a href="flip.html">FLIP</a></p>
+<p>A blue cabochon in a round silver bezel.</p>
+</section>
+<section data-static>
 <h2>PLASTICS</h2>
 <p>Used where it performs best: precise, light and quick to remake. Printed parts are kept small and easy to reprint, so one broken part does not end the product.</p>
 <h3>PLA</h3>
 <p>Used in: <a href="flow.html">FLOW</a></p>
 <p>Polylactic acid, a bio-based thermoplastic. Low glass transition temperature. Used for prototypes and internal brackets. Requires industrial facilities to compost.</p>
+<h3>Cast acrylic</h3>
+<p>Used in: <a href="tape.html">TAPE</a></p>
+<p>Laser cut from 6 mm sheet. Clear as a single side plate, a solid block when the sheets are stacked.</p>
+<h3>Reclaimed vinyl banner</h3>
+<p>Used in: <a href="metro.html">METRO</a></p>
+<p>Printed for advertising, hung for a few weeks, then thrown out. Tough, waterproof and hard to recycle, so it gets a second use as it is.</p>
 <h3>Rubber sheet</h3>
 <p>Used in: <a href="flow.html">FLOW</a></p>
 <p>Cut from sheet into gaskets and feet. Damps vibration and seals joints without adhesive.</p>
@@ -205,23 +233,17 @@
     <a class="inq" href="contact.html?about=Custom">ASK ABOUT CUSTOM &rarr;</a>
   </div>
 </main>
-<!-- Footer, mirroring the header: logo bottom-left, wordmark centre, burger
-     right. Project pages have carried one for a while; these pages just
-     stopped at the end of their content, which on a wide screen left the
-     reader in a field of paper with no way onward except the burger they had
-     to remember was up there. Same markup, same marks, built from the page's
-     own header SVGs by js/main.js so there is one copy of each path. -->
+<!-- Footer, mirroring the header wordmark: js/main.js copies it in from the
+     header, js/menu.js FOOTER NOTE adds the words either side. -->
 <footer class="site-foot" data-autofoot>
-  <a class="foot-home" href="index.html" aria-label="Studio NEWO home"></a>
   <div class="foot-wordmark" role="img" aria-label="NEWO"></div>
-  <button class="foot-burger" type="button" aria-label="Open menu"></button>
 </footer>
 
 
-<script src="js/materials-data.js?v=14"></script>
-<script src="js/projects-data.js?v=53"></script>
-<script src="js/main.js?v=9"></script>
-<script src="js/menu.js?v=93"></script>
+<script src="js/materials-data.js?v=15"></script>
+<script src="js/projects-data.js?v=59"></script>
+<script src="js/main.js?v=10"></script>
+<script src="js/menu.js?v=101"></script>
 <script>
 (function(){
   function esc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }

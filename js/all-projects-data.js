@@ -39,7 +39,7 @@
      bg       is the photo's own background colour, to fill the frame
 
    Only rows with a real destination and a real photo belong here.
-   Left out until they have both (19 Nov 2026): SOOKE, FLIP, Photography.
+   Left out until it has both (19 Nov 2026): Photography.
 
    STATUS of the three case studies is written here (the Solutions data has
    none). These words came from the mock-up and are not confirmed by Owen.
@@ -52,6 +52,10 @@ const ALL_PROJECTS = [
   { from:"flow" },
   { from:"loots" },              // 22 Dec 2026: the product page; its case study PDF stays on Solutions
   { from:"tape" },               // 23 Dec 2026
+  { from:"orbit" },              // orbit, sooke, flip, metro: 24 Dec 2026
+  { from:"sooke" },
+  { from:"flip" },
+  { from:"metro" },
   { from:"toronto-kit",      status:"Proposal",          focus:"50% 50%" },
   { from:"sonic-touch",      status:"Prototype, tested", fit:"contain", bg:"#fcfcfa" },
   { from:"vacancy-to-value", status:"Proposal",          focus:"17% 50%" }

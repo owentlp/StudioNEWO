@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ORBIT · light path</title>
+<script>/* DARK MODE: follow the page's ?theme test switch if it set one; else the system */
+(function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
+<style>
+  /* DRAFT 5 Dec 2026. Same family as projects/trak, omni and flow (and the SCRIBE
+     draft): transparent canvas printed onto the page, ink line art, one red accent
+     (the light that is on), text controls. A side section of ORBIT on its centre
+     plane, to scale, from 01_CAD\Scripts\ORBIT_alpha_revC_detail (parameters and
+     log; 16 in numbers from the block height study, 5 Dec 2026) and 00_Admin\brief.txt sections 2 to 13.
+
+     BLOCK HEIGHT 16 in, LOCKED (Owen 5 Dec 2026; was 15 1/4). Numbers for the 16 in block from
+     01_CAD\Scripts\ORBIT_block_height_options (16 in log): block 406.4, axis 306.4, overall 442.0,
+     grip end dropped 137.7 (5.42 in), pool 9.9 in. Everything else is as the rev C detail.
+     Owen's answers to the review (5 Dec): no labels (A); accent beam drawn as it will really fall
+     with no lens until bench test 2 (B); light buttons as drafted (C); 16 in (D).
+     OWEN 5 DEC, 4 CHANGES (done 6 Dec): the lamp's light is warm white (WARM below), red is for brand
+     accents only (buttons, the tap ring); the dropped pose is 60 deg down (the ball's real range stays:
+     40 up to 90 in its notch); the view is simplified to how it works (plain side view, no section,
+     no tray, harness, G10, stud, wire loop or enlarged head); an axonometric version to compare is
+     mechanism_axo.html (Owen 6 Dec: keep 2D; the axo is archived). Item numbers, parts list and the inset are gone with it.
+     Owen 6 Dec: no ray lines in the accent, only its soft haze.
+
+     Fonts and mech-touch.js: loaded by the script at the bottom from ../../ when
+     this file sits in Website\projects\orbit\, and from ../../Website/ while it
+     sits in LI03_ORBIT\06_Graphics. No fallbacks, so no failed requests either way.
+     No words on the drawing (Owen 5 Dec, question A); the buttons and caption are OCR-B. */
+  :root{
+    --paper:#ffffff;
+    --ink:#141414;
+    --red:#e2191b;
+    --mono:"OCR-B Local","OCR B","OCR-B",ui-monospace,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:transparent;color:var(--ink);
+    font-family:var(--mono);-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:none;margin:0;padding:0;}
+  .stage{position:relative;background:transparent;}
+  canvas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab;}
+  canvas.drag{cursor:grabbing;}
+  /* controls in flow UNDER the drawing, on the page's left margin (FLOW's rule):
+     9.574% is the share the page hangs this frame past its column */
+  .ui{display:flex;flex-direction:column;align-items:flex-start;padding:6px 0 0 9.574%;}
+  .modes{display:flex;flex-wrap:wrap;gap:0 22px;margin:0;}
+  .modes + .modes{margin:0 0 4px;}
+  /* TRAK's mode buttons: printed text, red at rest, ink with a red underline when chosen */
+  .modes button{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--red-text);background:transparent;border:0;padding:7px 0;cursor:pointer;border-radius:0;}
+  .modes button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:4px;}
+  @media (hover:hover){ .modes button:not([aria-pressed="true"]):hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px;} }
+  .modes button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+  .meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;max-width:46ch;
+    font-size:10.5px;line-height:1.36;color:var(--ink);}
+  .hint{font-family:var(--mono);font-size:8.5px;line-height:1.36;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink);opacity:.62;white-space:nowrap;transition:opacity .3s ease;}
+  .hint.gone{opacity:0;}
+  @media (max-width:640px){
+    .ui{padding:10px 12px 0;}   /* 12px: the site text margin on a phone */
+    .modes button{padding:11px 0;}
+    .meta{font-size:11px;}
+  }
+  @media (prefers-reduced-motion:reduce){ .hint{transition:none;} }
+  /* DARK MODE: the same colours, switched by theme. Colours only. */
+  :root{ color-scheme:light dark; --paper:light-dark(#ffffff,#131312); --ink:light-dark(#141414,#e9e7e2); --red-text:light-dark(#b5120f,#ff5a4f); --ink-2:light-dark(#5a5957,#a5a39e); }
+  :root[data-theme="light"]{ color-scheme:light; } :root[data-theme="dark"]{ color-scheme:dark; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" data-drag="yes" data-hint-in=".meta" data-hint-pos="last">
+      <canvas id="c" role="img" aria-label="Side view of the ORBIT lamp: a tall aluminum block on a table; a level standoff and a camera ball head hold an 8 inch silicon wafer off its face; a small LED head sits in front of the wafer on thin struts. The front of the head throws a soft warm beam onto the wafer, which reflects it into the room. Dropping the head 60 degrees on the ball head points a hidden task LED in the grip end at the table"></canvas>
+    </div>
+    <div class="ui">
+      <div class="modes" id="pose" role="group" aria-label="Head position">
+        <button data-pose="0" aria-pressed="true">Level</button>
+        <button data-pose="60" aria-pressed="false">Dropped 60&deg;</button>
+      </div>
+      <div class="modes" id="light" role="group" aria-label="Light">
+        <button data-light="auto" aria-pressed="true">Auto</button>
+        <button data-light="accent" aria-pressed="false">Accent</button>
+        <button data-light="both" aria-pressed="false">Accent + task</button>
+        <button data-light="task" aria-pressed="false">Task</button>
+      </div>
+      <div class="meta">
+        <span class="desc" id="desc" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  /* where the site's fonts and js are: beside this file's grandparent on the site, in Website\ from the product folder */
+  const BASE=/\/projects\//.test(location.pathname.replace(/\\/g,'/')) ? '../../' : '../../Website/';
+
+  /* ---------- SIZES, in mm ----------
+     u runs out from the block's front face, z up from the table. The moving
+     parts (everything the ball carries) are given as [u, r]: r is the height
+     over the standoff axis with the head level. They turn about the ball centre.
+     Source: ORBIT_alpha_revC_detail.py, its log and the 16 in log (5 Dec 2026), ORBIT_head_section.py. */
+  const G={
+    D:38.1, H:406.4, T:12.7,           // block 1 1/2 in deep (3 x 1/2 in plate), 16 in tall (locked, Owen 5 Dec)
+    AX:306.4,                          // standoff axis: block top less the wafer radius
+    G10:1.5, SO1:75.5, R:14.5,         // G10 ring, then the 74 standoff, 29 dia
+    BORE:7, WALL0:67.5,                // 14 bore, 8 end wall
+    BODY1:109.5, PIV:105.5, BALL:12.5, // ball head: body 34 tall, ball centre 30 up, 25 ball (sizes off a photo)
+    NECK:6, PLATE0:123.5, PLATE:15, PUCK0:131.5, PUCK1:141.5,
+    SPB:135.15,                        // spoke back (1/4 in spokes, flush with the puck front)
+    SEAT:125, TIPB:135.66, TIPF:129.03,// strut seat radius, tip at the back and the front
+    W1:142.225, WR:100,                // wafer front face, 200 dia x 0.725
+    HF:243.82, HB:274.22, HR:6.35,     // LED head 1/2 in x 1.197 in, 4 in from the wafer
+    ENTRY:255.17                       // struts enter 0.447 in behind the head's front
+  };
+  /* ACCENT WITH NO LENS (review A1, Owen 5 Dec B): the source is the opal diffuser (about 7.4 across, 8.3 behind the
+     front), the opening the sleeve's front edge (8.5 across, 1.3 behind). Straight-line estimate on the wafer: the whole
+     source shows within r 12, about half at r 67, the last light at r 120, 20 past the wafer edge. Bench test 2 and
+     sliding the sleeve set the real spread: until then it is drawn bright in the middle and soft through the edge. */
+  const BEAM_FULL=12, BEAM_END=120;
+  const beamK=r=>{ const t=Math.max(0,Math.min(1,(Math.abs(r)-BEAM_FULL)/(BEAM_END-BEAM_FULL))); return 1-t*t*(3-2*t); };   // 1 to 0, about 0.5 at r 67
+  const TASK_HALF=42.5*Math.PI/180;    // task LED spread about 85 deg
+  const AUTO_DEG=30;                   // the tilt that adds the task light in auto (set in the app; 30 assumed here)
+  const A_MIN=-40*Math.PI/180, A_MAX=Math.PI/2;   // ball tilts 40 deg up; 90 down in its notch (brief 13, the CAD's NOTCH axis)
+  let RT=330;                                      // reach of the task light, mm: it fades to nothing at this distance (260 on a phone, so it ends inside the frame)
+  const A_DROP=60;                                 // the dropped pose (Owen 5 Dec: 60 down is the real task angle, not 90)
+  /* the lines of copy: HOW IT WORKS and HOW IT WORKS - MORE in copy.txt, as written there */
+  const COPY={
+    off:"The block is the only touch surface, so aiming never switches anything. Tap the block for on and off.",
+    accent:"The front of the LED head projects a beam onto the wafer. The reflected light spreads into the room as tinted ambient light, not reading light.",
+    auto:"A motion sensor behind the wafer reads its angle, so tilting it down adds the task light on its own.",
+    task:"The grip end of the head hides a warm and cool white, high-CRI task LED, set back in its bore so it reads as an open tube end."
+  };
+
+  /* ---------- LAYOUT (logical units; the canvas scales to its width) ----------
+     Two frames: wide (940 across, as TRAK and FLOW) and phone (470 across).
+     TOP is the highest the art goes: the page pulls this frame up under the
+     how-it-works text (28% of its width beside a 3D model = 263 of 940; 20% on a
+     phone = 94 of 470), so no line art is drawn above TOP; the light may run above it and fades out by itself (Owen 6 Dec). */
+  let W=940, H=845, S=1.25, X0=143, YT=809, TOP=272, F=1, scale=1, phone=false;
+  const canvas=document.getElementById('c'); let ctx=canvas.getContext('2d');   // let: the light is drawn on a layer (lightLayer)
+  const descEl=document.getElementById('desc');
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const FX=u=>X0+S*u, FY=z=>YT-S*z;                 // fixed parts
+  const L=(u,r)=>[S*(u-G.PIV),-S*r];                // moving parts, in the frame that turns about the ball
+  let a=0;                                          // head angle, radians: 0 level, +90 deg dropped
+  function GM(u,r){ const x=S*(u-G.PIV), y=-S*r, c=Math.cos(a), s=Math.sin(a); return [FX(G.PIV)+x*c-y*s, FY(G.AX)+x*s+y*c]; }
+
+  /* DARK MODE: the drawing's ink and paper by theme (colours only) */
+  const darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+  let INK, INK_SOFT, INK_MID, INK2, PAPER, RED_TEXT; const RED='#e2191b', RGB='226,25,27';   // red: the tap ring only
+  /* THE LAMP'S LIGHT (Owen 5 Dec): warm white, drawn as a warm amber tint so it reads on a white page.
+     LG lifts the old red alphas: a pale warm tone needs more of it to show as much. */
+  const WARM='244,168,62', WARM_LED='#f2a541', LG=1.45;
+  function setTheme(){ const t=document.documentElement.getAttribute('data-theme'); const dk=t?t==='dark':darkMQ.matches;
+    INK=dk?'#e9e7e2':'#141414'; INK_SOFT=dk?'rgba(233,231,226,0.42)':'rgba(20,20,20,0.42)';
+    INK_MID=dk?'rgba(233,231,226,0.55)':'rgba(20,20,20,0.55)'; INK2=dk?'#a5a39e':'#5a5957';
+    PAPER=dk?'#131312':'#ffffff'; RED_TEXT=dk?'#ff5a4f':'#b5120f'; }
+  setTheme(); if(darkMQ.addEventListener) darkMQ.addEventListener('change',()=>{ setTheme(); wake(); });
+
+  /* ---------- DRAWING HELPERS ---------- */
+  function path(pts){ ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); }
+  function stroke(w,col,dash){ ctx.lineWidth=w*F; ctx.strokeStyle=col||INK; ctx.lineJoin='round'; ctx.setLineDash(dash?dash.map(d=>d*F):[]); ctx.stroke(); ctx.setLineDash([]); }
+  function fill(col){ ctx.fillStyle=col; ctx.fill(); }
+  const rectF=(u0,u1,z0,z1)=>[[FX(u0),FY(z0)],[FX(u1),FY(z0)],[FX(u1),FY(z1)],[FX(u0),FY(z1)]];
+  const rectL=(u0,u1,r0,r1)=>[L(u0,r0),L(u1,r0),L(u1,r1),L(u0,r1)];
+
+  /* ---------- THE LIGHT (under the line art) ---------- */
+  function lightAccent(k){
+    if(k<0.004) return;
+    const o=G.HF+1.3, far=190, N=48, ro=r=>4.25*r/BEAM_END;      // each ray leaves the opening at ro(r), lands at r
+    for(let i=0;i<N;i++){
+      const r0=-BEAM_END+2*BEAM_END*i/N, r1=-BEAM_END+2*BEAM_END*(i+1)/N, m=(r0+r1)/2, f=beamK(m)*k;
+      if(f<0.003) continue;
+      if(Math.abs(m)>G.WR) continue;                               // nothing drawn past the wafer's edge (Owen 6 Dec: no light leaking over the top and bottom)
+      const past=false, e0=G.W1, ex=u=>(u-o)/(G.W1-o);             // u to the share of the way from the opening to the wafer
+      const at=(r,u)=>L(u,ro(r)+(r-ro(r))*ex(u));
+      path([L(o,ro(r0)),at(r0,e0),at(r1,e0),L(o,ro(r1))]);
+      let g=ctx.createLinearGradient(L(o,0)[0],0,L(e0,0)[0],0);
+      g.addColorStop(0,`rgba(${WARM},${LG*0.30*f})`); g.addColorStop(1,`rgba(${WARM},${LG*(past?0.03:0.11)*f})`); fill(g);
+      if(past) continue;
+      // off the wafer: mirrored, a widening cone back past the head, fading into the room
+      const q=(r,d)=>L(G.W1+d,r+(r-ro(r))*d/(o-G.W1));
+      path([q(r0,0),q(r0,far),q(r1,far),q(r1,0)]);
+      g=ctx.createLinearGradient(L(G.W1,0)[0],0,L(G.W1+far,0)[0],0);
+      g.addColorStop(0,`rgba(${WARM},${LG*0.13*f})`); g.addColorStop(1,`rgba(${WARM},0)`); fill(g);
+    }
+  }
+  // how far the task light reaches, in frame units: RT, or less when the cone points at the top or the right edge
+  // of the frame, so the light always dies out by itself inside the frame and is never cut by it
+  function reach(){
+    const g=GM(G.HB,0); let R=S*RT;
+    [a-TASK_HALF,a,a+TASK_HALF].forEach(t=>{ const c=Math.cos(t), sn=Math.sin(t);
+      if(sn<-0.02) R=Math.min(R,0.96*g[1]/-sn);
+      if(c>0.02) R=Math.min(R,0.96*(W-g[0])/c); });
+    return Math.max(40,R);
+  }
+  function lightTask(k){
+    if(k<0.004) return;
+    const far=620, t=Math.tan(TASK_HALF), p=L(G.HB,0);
+    path([L(G.HB,3.825),L(G.HB+far,3.825+t*far),L(G.HB+far,-3.825-t*far),L(G.HB,-3.825)]);
+    const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],reach());   // the task light dies out at its reach from the grip, on its own
+    g.addColorStop(0,`rgba(${WARM},${LG*0.34*k})`); g.addColorStop(0.45,`rgba(${WARM},${LG*0.13*k})`); g.addColorStop(1,`rgba(${WARM},0)`); fill(g);
+    [1,-1].forEach(m=>{
+      const p0=L(G.HB,m*3.825), p1=L(G.HB+150,m*(3.825+t*150));
+      const gg=ctx.createLinearGradient(p0[0],p0[1],p1[0],p1[1]);
+      gg.addColorStop(0,`rgba(${WARM},${LG*0.8*k})`); gg.addColorStop(1,`rgba(${WARM},0)`);
+      ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); stroke(0.9,gg);
+    });
+  }
+  // where the task cone lands on the table: a warm line, once it reaches it
+  function pool(k){   // the lit strip of floor: wherever the cone meets it within the light's reach, as bright as the light is there
+    if(k<0.004) return;
+    const g=GM(G.HB,0), h=YT-g[1], R=reach(); if(h>=R) return;
+    const xs=[]; let miss=0;
+    [1,-1].forEach(m=>{ const p=GM(G.HB,m*3.825), t=a-m*TASK_HALF, sy=Math.sin(t);
+      if(sy>0.02) xs.push(p[0]+(YT-p[1])/sy*Math.cos(t)); else{ miss++; xs.push(Math.cos(t)>0?1e6:-1e6); } });
+    if(miss>1) return;
+    const half=Math.sqrt(R*R-h*h), x0=Math.max(FX(0),Math.min(xs[0],xs[1]),g[0]-half), x1=Math.min(W,Math.max(xs[0],xs[1]),g[0]+half);
+    if(x1<=x0) return;
+    const N=28;
+    for(let i=0;i<N;i++){ const u0=x0+(x1-x0)*i/N, u1=x0+(x1-x0)*(i+1)/N, d=Math.hypot((u0+u1)/2-g[0],h)/R, f=Math.max(0,1-d);
+      ctx.beginPath(); ctx.moveTo(u0,YT); ctx.lineTo(u1+0.3,YT); ctx.lineCap='butt'; stroke(2.6,`rgba(${WARM},${Math.min(1,LG*1.6*k*f)})`); }
+  }
+
+  /* ---------- THE LAMP: a plain side view, only what explains it (Owen 5 Dec) ----------
+     the block (the touch control), the standoff and ball head it turns on, the spider and wafer, the struts
+     and the LED head with its two light ends. No section, no internals. */
+  function drawFixed(){
+    // table
+    ctx.beginPath(); ctx.moveTo(4,YT); ctx.lineTo(W-4,YT); stroke(1.1);   // the floor, right across: the light can land anywhere on it
+    // block
+    path(rectF(-G.D,0,0,G.H)); fill(PAPER); stroke(1.3);
+    // standoff, then the ball head: ball first, its clamp body over it
+    path(rectF(0,G.SO1,G.AX-G.R,G.AX+G.R)); fill(PAPER); stroke(1.2);
+    ctx.beginPath(); ctx.arc(FX(G.PIV),FY(G.AX),S*G.BALL,0,Math.PI*2); fill(PAPER); stroke(1.2);
+    path(rectF(G.SO1,G.BODY1,G.AX-G.R,G.AX+G.R)); fill(PAPER); stroke(1.3);
+  }
+  function drawMoving(kA,kT){
+    ctx.save(); ctx.translate(FX(G.PIV),FY(G.AX)); ctx.rotate(a);
+    // neck and top plate (ball head), then the lower two spokes and their strut, seen past the up one
+    path([L(116.4,G.NECK),L(G.PLATE0,G.NECK),L(G.PLATE0,G.PLATE),L(G.PUCK0,G.PLATE),L(G.PUCK0,-G.PLATE),L(G.PLATE0,-G.PLATE),L(G.PLATE0,-G.NECK),L(116.4,-G.NECK)]);
+    fill(PAPER); stroke(1.2);
+    path([L(G.SPB,-G.R),L(G.SPB,-67.83),L(G.PUCK1,-64.5),L(G.PUCK1,-G.R)]); fill(PAPER); stroke(1,INK_MID);
+    ctx.beginPath(); ctx.moveTo(...L(G.SPB,-65.8)); ctx.lineTo(...L(G.ENTRY+3.4,-1.4)); stroke(Math.max(2,3.175*S/F),INK_MID);
+    // puck and the up spoke: one part
+    path([L(G.PUCK0,-G.R),L(G.PUCK0,G.R),L(G.SPB,G.R),L(G.SPB,G.TIPB),L(G.PUCK1,G.TIPF),L(G.PUCK1,-G.R)]); fill(PAPER); stroke(1.2);
+    // the up strut, from the spoke tip to the head
+    ctx.beginPath(); ctx.moveTo(...L(G.SPB,131.63)); ctx.lineTo(...L(G.ENTRY+3.4,2.8)); stroke(Math.max(2,3.175*S/F),INK);
+    // wafer
+    ctx.beginPath(); ctx.moveTo(...L(G.W1-0.36,G.WR)); ctx.lineTo(...L(G.W1-0.36,-G.WR)); stroke(Math.max(2.2,0.725*S/F),INK);
+    // LED head: a plain tube; its two ends glow warm when their light is on (accent at the front, task in the grip)
+    path(rectL(G.HF,G.HB,-G.HR,G.HR)); fill(PAPER); stroke(1.1);
+    path(rectL(G.HF,G.HF+2.2,-4.25,4.25)); fill(kA>0.5?WARM_LED:INK);
+    path(rectL(G.HB-2.2,G.HB,-3.825,3.825)); fill(kT>0.5?WARM_LED:INK);
+    ctx.restore();
+  }
+  // a tap on the block: rings spreading from the finger (brand red: it is the control, not the light)
+  let rip=null;
+  function ripple(){
+    if(!rip) return;
+    ctx.save(); path(rectF(-G.D,0,0,G.H)); ctx.clip();
+    [0,0.22].forEach(d=>{ const t=rip.t-d; if(t<=0||t>=1) return;
+      ctx.beginPath(); ctx.arc(rip.x,rip.y,(6+34*t)*F,0,Math.PI*2); stroke(1.4,`rgba(${RGB},${1-t})`); });
+    ctx.restore();
+  }
+
+  /* ---------- STATE AND LOOP: draws only while something is changing ---------- */
+  let aT=0, on=true, mode='auto', kA=1, kT=0;
+  let dragging=false, running=false, visible=true, last=performance.now(), shown='';
+  function wanted(ang){
+    const deg=Math.abs((ang===undefined?a:ang)*180/Math.PI);
+    return [ on && mode!=='task' ? 1:0, on && (mode==='both'||mode==='task'||(mode==='auto'&&deg>AUTO_DEG)) ? 1:0 ];
+  }
+  function describe(){
+    const ang=dragging?a:aT, w=wanted(ang), key=!on?'off':(w[1]?(mode==='auto'&&ang>0?'auto':'task'):'accent');   // the state it is going to
+    if(key===shown) return; shown=key; descEl.textContent=COPY[key]; postHeight();
+  }
+  /* light is drawn only between TOP (the page's text band above it, review S1) and the table, and never in the block */
+  function lit(){
+    ctx.beginPath(); ctx.rect(0,0,W,YT);
+    ctx.rect(FX(-G.D),FY(G.H),S*G.D,S*G.H);
+    ctx.clip('evenodd');
+  }
+  /* THE LIGHT ON A LAYER, FEATHERED (round 2 review fix 1): the haze is drawn on its own canvas, clipped as lit()
+     says, so it can be faded with no hard edge (see the note below for the 6 Dec rule). */
+  const layer=document.createElement('canvas'); let lctx=layer.getContext('2d');
+  function lightLayer(paint){
+    if(layer.width!==canvas.width||layer.height!==canvas.height){ layer.width=canvas.width; layer.height=canvas.height; lctx=layer.getContext('2d'); }
+    const main=ctx; ctx=lctx;
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,layer.width,layer.height);
+    ctx.setTransform(scale,0,0,scale,0,0);
+    ctx.save(); lit(); ctx.translate(FX(G.PIV),FY(G.AX)); ctx.rotate(a); paint(); ctx.restore();
+    /* Owen 6 Dec: the light shines until it fades out by itself; it is not cut at TOP or at the frame's edge.
+       Its reach is set so it dies out inside the frame (RT, the accent's own fall-off). Only a thin guard is left
+       at the very top and right of the canvas, for the rare pose that still gets there (task light on, tilted up). */
+    const FE=30*F;
+    ctx.save(); ctx.globalCompositeOperation='destination-out';
+    const g=ctx.createLinearGradient(0,0,0,FE); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,FE);
+    const gr=ctx.createLinearGradient(W-FE,0,W,0); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,1)');
+    ctx.fillStyle=gr; ctx.fillRect(W-FE,0,FE,H);
+    ctx.restore();
+    ctx=main;
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(layer,0,0); ctx.restore();
+  }
+  function draw(){
+    ctx.setTransform(scale,0,0,scale,0,0);
+    ctx.clearRect(0,0,W,H);
+    // light first
+    lightLayer(()=>{ lightTask(kT); lightAccent(kA); });
+    drawFixed(); drawMoving(kA,kT);
+    pool(kT); ripple();
+  }
+  function frame(now){
+    const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now;   // clamped: a negative frame time froze TRAK once
+    if(!visible){ running=false; return; }
+    let busy=false;
+    if(!dragging){
+      if(reduce) a=aT; else a+=(aT-a)*(1-Math.exp(-dt/0.16));
+      if(Math.abs(aT-a)<0.002) a=aT; else busy=true;
+    }
+    const w=wanted(), e=reduce?1:1-Math.exp(-dt/0.14);
+    kA+=(w[0]-kA)*e; kT+=(w[1]-kT)*e;
+    if(Math.abs(w[0]-kA)<0.004) kA=w[0]; else busy=true;
+    if(Math.abs(w[1]-kT)<0.004) kT=w[1]; else busy=true;
+    if(rip){ rip.t+=dt/0.7; if(rip.t>=1.25) rip=null; else busy=true; }
+    describe(); draw();
+    if(!dragging && !busy){ running=false; return; }
+    requestAnimationFrame(frame);
+  }
+  function wake(){ if(!running && visible){ running=true; last=performance.now(); requestAnimationFrame(frame); } }
+  function buttons(){
+    const deg=aT*180/Math.PI;
+    document.querySelectorAll('#pose button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.pose-deg)<0.5?'true':'false'));
+    document.querySelectorAll('#light button').forEach(b=>b.setAttribute('aria-pressed',(on&&b.dataset.light===mode)?'true':'false'));
+    describe();
+  }
+  function setPose(deg){ aT=deg*Math.PI/180; buttons(); wake(); }
+  function setLight(m){ mode=m; on=true; buttons(); wake(); }
+  function tap(x,y){ on=!on; rip={x:x,y:y,t:0}; buttons(); wake(); }
+
+  document.getElementById('pose').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setPose(+b.dataset.pose); });
+  document.getElementById('light').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setLight(b.dataset.light); });
+
+  /* drag the head round the ball; a plain click or tap on the block is a tap on the lamp (on, off);
+     anywhere else it switches level and dropped */
+  let down=null;
+  function logical(e){ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
+  const wrap=d=>{ d=(d+Math.PI)%(2*Math.PI); if(d<0) d+=2*Math.PI; return d-Math.PI; };
+  canvas.addEventListener('pointerdown',e=>{
+    const p=logical(e), px=FX(G.PIV), py=FY(G.AX);
+    down={x:e.clientX,y:e.clientY,p:p,a0:a,near:Math.hypot(p[0]-px,p[1]-py)<26*F,phi:Math.atan2(p[1]-py,p[0]-px),moved:false};
+    try{ canvas.setPointerCapture(e.pointerId); }catch(x){}
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!down) return;
+    if(!down.moved && Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){ down.moved=true; dragging=true; canvas.classList.add('drag'); }
+    if(!down.moved) return;
+    const p=logical(e), px=FX(G.PIV), py=FY(G.AX);
+    const d=down.near ? (p[1]-down.p[1])/(S*150)*(Math.PI/2) : wrap(Math.atan2(p[1]-py,p[0]-px)-down.phi);
+    a=Math.max(A_MIN,Math.min(A_MAX,down.a0+d)); aT=a;
+    wake();
+  });
+  function release(e){
+    if(!down) return;
+    const d=down; down=null; dragging=false; canvas.classList.remove('drag');
+    if(d.moved){   // left where it was put; the two ends catch
+      const dr=A_DROP*Math.PI/180;
+      if(Math.abs(a)<0.06) aT=0; else if(Math.abs(a-dr)<0.06) aT=dr; else if(A_MAX-a<0.06) aT=A_MAX; else aT=a;
+      buttons(); wake();
+    }else if(e.type==='pointerup'){
+      const inBlock=d.p[0]>=FX(-G.D)-6*F && d.p[0]<=FX(0)+3*F && d.p[1]>=FY(G.H)-6*F && d.p[1]<=YT+6*F;
+      if(inBlock) tap(d.p[0],d.p[1]); else setPose(aT>Math.PI/6?0:A_DROP);
+    }
+  }
+  canvas.addEventListener('pointerup',release);
+  canvas.addEventListener('pointercancel',release);
+
+  function resize(){
+    const cssW=canvas.parentElement.clientWidth||940;
+    phone=cssW<640;
+    W=phone?470:940; S=phone?0.8:1.25; X0=phone?38:143; TOP=phone?98:272;
+    F=Math.max(1,W/cssW); RT=phone?260:330;
+    YT=Math.round(TOP+(phone?6:8)+S*442);                               // 442: the up spoke's tip, the highest point
+    H=phone?YT+22:YT+36;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    let w=Math.round(cssW*dpr), h=Math.round(cssW*(H/W)*dpr);
+    const MAX_PX=2600000;
+    if(w*h>MAX_PX){ const k=Math.sqrt(MAX_PX/(w*h)); w=Math.round(w*k); h=Math.round(h*k); }
+    canvas.style.width=cssW+'px'; canvas.width=w; canvas.height=h; scale=canvas.width/W;
+    draw(); postHeight();
+  }
+  function postHeight(){
+    const wrapEl=document.querySelector('.wrap');
+    const h=wrapEl?Math.ceil(wrapEl.getBoundingClientRect().height):document.body.scrollHeight;
+    if(window.parent!==window) window.parent.postMessage({type:'mechHeight',height:h},'*');
+  }
+  window.addEventListener('message',ev=>{ const d=ev.data; if(!d||d.type!=='mechVisible') return; visible=!!d.visible; if(visible){ draw(); wake(); } });
+  document.addEventListener('visibilitychange',()=>{ visible=!document.hidden; if(visible){ draw(); wake(); } });
+  window.addEventListener('resize',resize);
+
+  describe(); buttons();
+  resize();
+
+  /* the two faces (the canvas text needs them loaded: draw again when they are), then
+     the DRAG / TOUCH TO INTERACT label and tap to wake on touch: js/mech-touch.js */
+  if(window.FontFace && document.fonts){
+    const faces=[
+      new FontFace('OCR-B Local','url("'+BASE+'fonts/ocr-b.woff2") format("woff2")',{weight:'400',style:'normal'}),
+      new FontFace('GOST Local','url("'+BASE+'fonts/gost-typeb-italic.woff2") format("woff2")',{weight:'400',style:'italic'})
+    ];
+    faces.forEach(f=>{ document.fonts.add(f); f.load().then(()=>{ draw(); postHeight(); },()=>{}); });
+  }
+  window.addEventListener('load',postHeight);
+  setTimeout(postHeight,300);
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  const sc=document.createElement('script'); sc.src=BASE+'js/mech-touch.js?v=4'; document.body.appendChild(sc);
+})();
+</script>
+</body>
+</html>

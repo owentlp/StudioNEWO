@@ -127,7 +127,30 @@ const MATERIAL_CATEGORIES = [
           { name:"Mild sheet steel", slug:"mild-sheet-steel", used:true, image:"steel-mild.jpg", usedIn:[{id:"flow",title:"FLOW"}], aliases:["sheet steel","steel"],
             copy:"Formable, punches clean, welds easily with TIG or MIG. Used for folded housings and weighted bases." },
           { name:"Stainless steel", slug:"stainless-steel", used:false, image:"steel-stainless.jpg", usedIn:[], aliases:[],
-            copy:"High rust resistance. Used for exposed hardware and high-moisture environments." }
+            copy:"High rust resistance. Used for exposed hardware and high-moisture environments." },
+          /* 24 Dec 2026: this and the entries marked 24 Dec below are written only from the products' copy. */
+          { name:"Steel screws", slug:"steel-screws", used:false, image:"", usedIn:[], aliases:["steel screws"],
+            copy:"Wood screws as the only fasteners, with no glue and no brackets. Back them out and the parts are flat stock again." }
+        ]
+      },
+      {
+        label: "Copper",
+        properties: "",
+        bestUses:   "",
+        lifecycle:  "",
+        items: [
+          { name:"Copper", slug:"copper", used:false, image:"", usedIn:[], aliases:[],   // 24 Dec 2026
+            copy:"Thin cores inside aluminum struts, there to pull the heat out of an LED head." }
+        ]
+      },
+      {
+        label: "Silver",
+        properties: "",
+        bestUses:   "",
+        lifecycle:  "",
+        items: [
+          { name:"Sterling silver", slug:"sterling-silver", used:false, image:"", usedIn:[], aliases:[],   // 24 Dec 2026
+            copy:"Cut from sheet and stacked, or mitred from bar, then soldered. It can be repolished, or recycled at full value." }
         ]
       }
     ]
@@ -187,6 +210,37 @@ const MATERIAL_CATEGORIES = [
     ]
   },
 
+  /* 24 Dec 2026: for ORBIT's wafer and FLIP's stones. No category photo yet (image ""): the swatch shows. */
+  {
+    label: "MINERALS", slug: "minerals", swatch: "glass", image: "", imageCaption: "",
+    take: "Used for what they do with light: a pattern that splits it into colour, or a stone that holds one.",
+    intro: { properties: "", finishes: "", lifecycle: "" },
+    groups: [
+      {
+        label: "Silicon",
+        properties: "",
+        bestUses:   "",
+        lifecycle:  "",
+        items: [
+          { name:"Silicon wafer", slug:"silicon-wafer", used:false, image:"", usedIn:[], aliases:[],
+            copy:"An 8 in (200 mm) disc with a fine pattern on its face. The pattern splits a beam of light into rainbow diffraction and thin-film colour." }
+        ]
+      },
+      {
+        label: "Gemstones",
+        properties: "",
+        bestUses:   "",
+        lifecycle:  "",
+        items: [
+          { name:"Ruby", slug:"ruby", used:false, image:"", usedIn:[], aliases:[],
+            copy:"A pink cabochon in a round silver bezel." },
+          { name:"Sapphire", slug:"sapphire", used:false, image:"", usedIn:[], aliases:[],
+            copy:"A blue cabochon in a round silver bezel." }
+        ]
+      }
+    ]
+  },
+
   {
     label: "PLASTICS", slug: "plastics", swatch: "plastic", image: "cat-plastics.jpg", imageCaption: "Plastic regrind",
     take: "Used where it performs best: precise, light and quick to remake. Printed parts are kept small and easy to reprint, so one broken part does not end the product.",
@@ -206,6 +260,10 @@ const MATERIAL_CATEGORIES = [
             copy:"Polylactic acid, a bio-based thermoplastic. Low glass transition temperature. Used for prototypes and internal brackets. Requires industrial facilities to compost." },
           { name:"ABS / PETG", slug:"abs-petg", used:false, image:"abs-petg.jpg", usedIn:[], aliases:[],
             copy:"High impact and heat resistance. Used for working parts that need some give." },
+          { name:"Cast acrylic", slug:"cast-acrylic", used:false, image:"", usedIn:[], aliases:[],   // 24 Dec 2026
+            copy:"Laser cut from 6 mm sheet. Clear as a single side plate, a solid block when the sheets are stacked." },
+          { name:"Reclaimed vinyl banner", slug:"reclaimed-vinyl-banner", used:false, image:"", usedIn:[], aliases:[],   // 24 Dec 2026
+            copy:"Printed for advertising, hung for a few weeks, then thrown out. Tough, waterproof and hard to recycle, so it gets a second use as it is." },
         ]
       },
       /* 2026-11-03: FLOW's chip RUBBER had no entry. image "" = swatch only. */

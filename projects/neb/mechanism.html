@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEB · flat pack to chair</title>
+<script>/* DARK MODE: follow the page's ?theme test switch if it set one; else the system */
+(function(){ try { var t = parent.document.documentElement.getAttribute("data-theme"); if(t) document.documentElement.setAttribute("data-theme", t); } catch(e){} })();</script>
+<style>
+  /* NEB, 24 Dec 2026. Same family as projects/loots (the closest), trak, omni, flow, orbit and halo: transparent canvas
+     printed onto the page, ink line art, one red accent (the 14 screws), text controls. One movement, T, runs from the
+     flat stack to the parts pulled apart, to the clamped frame, to the chair. Beside it, one joint cut through.
+
+     WHAT IS TRUE HERE
+     - The chair is the alpha, the seven-dowel prototype 01 on the page. Every size and hole place is from
+       01_CAD\Scripts\SE01_alpha\SE01_alpha_params.py; cushion shapes from cushions() in SE01_alpha_shapes.py.
+     - Dowels step from 1.25 in to 1 in with a square shoulder. The thin end stops 1.27 mm short of the panel's outside
+       face, so the cap presses on the panel, not on the dowel: the screw pulls the panel onto the shoulder.
+     - The flat stack is the one in the render NEB_ALPHA_32 (panels, dowels, caps; cushions in their own pile).
+     ESTIMATED (marked GUESS in the CAD): hole places read off a photo (about 8 mm), the 630 mm between the panels, the
+     20 mm panel corners, cap diameter, screw and insert sizes, both cushions. CHOSEN: how far parts stand apart, the paths they take, the
+     number of ply lines. Left out: the 12 mm crown on the cushions and the 1.5 mm eased edges.
+
+     Fonts and mech-touch.js: loaded by the script at the bottom from ../../ when this file sits in
+     Website\projects\neb\, and from ../../Website/ while it sits in SE01_NEB\06_Graphics. */
+  :root{ --mono:"OCR-B Local","OCR B","OCR-B",ui-monospace,"Courier New",monospace; --red:#e2191b;
+    color-scheme:light dark; --ink:light-dark(#141414,#e9e7e2); --red-text:light-dark(#b5120f,#ff5a4f); }
+  :root[data-theme="light"]{ color-scheme:light; } :root[data-theme="dark"]{ color-scheme:dark; }
+  *{box-sizing:border-box;}
+  :root.alone{ background:light-dark(#ffffff,#131312); }   /* opened by itself: its own page colour. On the site it stays clear */
+  html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;}
+  .stage{position:relative;background:transparent;}
+  canvas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab;}
+  canvas.drag{cursor:grabbing;}
+  canvas:focus{outline:0;} canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;}
+  /* controls in flow under the drawing, on the page's left margin (FLOW's rule) */
+  .ui{display:flex;flex-direction:column;align-items:flex-start;padding:6px 0 6px 9.574%;}
+  .modes{display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 4px;}
+  .modes button{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;
+    color:var(--red-text);background:transparent;border:0;padding:7px 0;cursor:pointer;border-radius:0;}
+  .modes button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:4px;}
+  @media (hover:hover){ .modes button:not([aria-pressed="true"]):hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px;} }
+  .modes button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:46ch;font-size:10.5px;line-height:1.36;}
+  .desc{min-height:4.08em;}   /* three lines: the caption changes, the page does not move */
+  .hint{font-family:var(--mono);font-size:8.5px;line-height:1.36;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink);opacity:.62;white-space:nowrap;transition:opacity .3s ease;}
+  .hint.gone{opacity:0;}
+  .hint.on{color:var(--ink) !important;}   /* js/mech-touch.js sets a fixed ink colour when awake: unreadable in the dark theme */
+  @media (max-width:640px){ .ui{padding:10px 12px 6px;} .modes{gap:0 18px;} .modes button{padding:11px 0;} .meta{font-size:11px;} .desc{min-height:5.44em;} }
+  @media (prefers-reduced-motion:reduce){ .hint{transition:none;} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" data-drag="yes" data-hint-in=".meta" data-hint-pos="last">
+      <canvas id="c" tabindex="0" role="slider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100"
+        aria-label="From flat pack to chair. Line drawing of the NEB lounge chair: two plywood side panels, seven dowels and fourteen end caps in a flat stack come apart, the panels stand up and close onto the dowels, and two cushions drop in between. Beside it, one joint cut through: a red screw pulls the cap and panel against the step in the dowel. Right and up arrows bring it together, left and down take it apart"></canvas>
+    </div>
+    <div class="ui">
+      <div class="modes" id="stops" role="group" aria-label="State of the chair">
+        <button data-t="0" aria-pressed="true">Flat</button>
+        <button data-t="1" aria-pressed="false">Apart</button>
+        <button data-t="2" aria-pressed="false">Frame</button>
+        <button data-t="3" aria-pressed="false">Chair</button>
+      </div>
+      <div class="meta"><span class="desc" id="desc" aria-live="polite"></span></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const BASE=/\/projects\//.test(location.pathname.replace(/\\/g,'/')) ? '../../' : '../../Website/';
+  const $=id=>document.getElementById(id), canvas=$('c'), ctx=canvas.getContext('2d'), descEl=$('desc'), stops=[...document.querySelectorAll('#stops button')];
+  const reduceMQ=window.matchMedia('(prefers-reduced-motion: reduce)'), darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+  const hold=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)), ease=(v,a,b)=>{ const t=hold((v-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+  /* ---------- SIZES, mm, from SE01_alpha_params.py ---------- */
+  const PL=762, PH=609.6, PT=19.05, PR=20;                                    // side panel: depth, height, thickness, corner radius
+  const HOLES=[[81,295],[241,268],[402,241],[564,210],[647,262],[691,421],[721,567]], HOLE_R=12.8;   // from the front edge, from the floor
+  const DR=15.875, TR=12.7, TL=17.78, CLEAR=630;                              // dowel radius, thin end radius and length, shoulder to shoulder
+  const CR=25.4, CT=19.05;                                                    // end caps: radius, thickness
+  const HEAD=5.5, SR=3, SL=40, OUTS=SL-CT, INS_R=5, INS_L=15, PILOT=30;       // screw head and shank radius, length, the part past the cap; insert; pilot hole
+  const CW=631, SEAT_T=100, SEAT_FRONT=20, BACK_T=90, BACK_TOP=PH+100, SOFT=28;   // cushions
+
+  /* ---------- CUSHIONS: the same construction as cushions() in SE01_alpha_shapes.py ----------
+     Seat: underside on dowels 1 to 4, its back end on dowel 5. Back: rear face on dowels 6 and 7, standing on the seat.
+     Side view: [from the front edge, up from the floor] */
+  const meet=(p,d,q,e)=>{ const det=e[0]*d[1]-d[0]*e[1], s=(e[0]*(q[1]-p[1])-(q[0]-p[0])*e[1])/det; return [p[0]+d[0]*s,p[1]+d[1]*s]; };
+  const along=(p,d,k)=>[p[0]+d[0]*k,p[1]+d[1]*k];
+  const [H1,,,H4,H5,H6,H7]=HOLES, angS=Math.atan2(H4[1]-H1[1],H4[0]-H1[0]), angB=Math.atan2(H7[1]-H6[1],H7[0]-H6[0]);
+  const tS=[Math.cos(angS),Math.sin(angS)], nS=[-tS[1],tS[0]], tB=[Math.cos(angB),Math.sin(angB)], nB=[-tB[1],tB[0]];
+  const rest=Math.max(...HOLES.slice(0,4).map(h=>(h[0]-H1[0])*nS[0]+(h[1]-H1[1])*nS[1]))+DR;
+  const under=along(H1,nS,rest), over=along(under,nS,SEAT_T), p5=along(H5,nB,DR), b0=along(H6,nB,DR), bf=along(b0,nB,BACK_T);
+  const SEAT=[meet(under,tS,[SEAT_FRONT,0],[0,1]),meet(under,tS,p5,tB),meet(over,tS,p5,tB),meet(over,tS,[SEAT_FRONT,0],[0,1])];
+  const BACK=[meet(over,tS,bf,tB),meet(over,tS,b0,tB),meet(b0,tB,[0,BACK_TOP],[1,0]),meet(bf,tB,[0,BACK_TOP],[1,0])];
+  /* a soft cushion: its corners pulled in by the edge radius; every corner is then a ball of that radius */
+  function cushion(poly,top,flat){
+    const n=poly.length, ns=poly.map((p,i)=>{ const q=poly[(i+1)%n], l=Math.hypot(q[0]-p[0],q[1]-p[1]); return [(q[1]-p[1])/l,-(q[0]-p[0])/l]; });   // outward, corners run anticlockwise
+    const c=poly.reduce((a,p)=>[a[0]+p[0]/n,a[1]+p[1]/n],[0,0]);
+    const core=poly.map((p,i)=>{ const j=(i+n-1)%n, a=along(p,ns[j],-SOFT), b=along(p,ns[i],-SOFT); return meet(a,[-ns[j][1],ns[j][0]],b,[-ns[i][1],ns[i][0]]); });
+    return {c:c,ns:ns,core:core.map(p=>[p[0]-c[0],p[1]-c[1]]),low:poly.map(p=>[p[0]-c[0],p[1]-c[1]]),top:top,flat:flat};   // top: the large free face, sewn round; flat: the turn that lays it level
+  }
+  const SEATC=cushion(SEAT,2,-angS), BACKC=cushion(BACK,3,Math.PI/2-Math.atan2(nB[1],nB[0]));
+
+  /* ---------- THE VIEW: from the front left, straight on (no perspective) ---------- */
+  const AZ=42*Math.PI/180, EL=30*Math.PI/180, sA=Math.sin(AZ), cA=Math.cos(AZ), sE=Math.sin(EL), cE=Math.cos(EL);
+  const EYE=[-sA*cE,-cA*cE,sE], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const iso=v=>[v[0]*cA-v[1]*sA, -(v[0]*sA*sE+v[1]*cA*sE+v[2]*cE)];
+  const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k], mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+
+  /* ---------- THE MOVEMENT ----------
+     x runs across the chair, y from front (-) to back (+), z up. T: 0 the flat stack, 1 every part apart, 2 the frame
+     clamped, 3 the chair */
+  const GP=150, GC=95, HIGH=760, HS=470, HB=560;                             // panels off the shoulders, caps off the panels, how high the small parts travel, how far the cushions are held above
+  const PILE=[790,330], BEHIND=390;                                                       // where the cushions lie beside the stack, on the same floor
+  function pose(T){
+    const m={};
+    /* the panels: stacked like a closed book, stood up, then spread. They stay parallel all the way */
+    const th=Math.PI/2*(1-ease(T,.28,.58)), s=Math.sin(th), c=Math.cos(th), apart=CLEAR+PT+2*GP;
+    m.gp=GP*(1-ease(T,1.02,1.6));
+    const d=T<1?PT+(apart-PT)*ease(T,.5,.8):CLEAR+PT+2*m.gp, zc=PH/2*c+PT/2*s+d/2*s;
+    m.panels=[-1,1].map(k=>({o:[k*d/2*c,0,zc+k*d/2*s],s:s,c:c}));
+    m.gc=GC*(1-ease(T,1.45,1.98));
+    /* dowels: a row on the stack, lifted and turned as one, then let down to their holes */
+    const up=ease(T,.02,.3), tn=Math.PI/2*ease(T,.12,.42), dn=ease(T,.6,.9), ax=[-Math.sin(tn),Math.cos(tn),0];
+    m.dowels=HOLES.map((h,i)=>{ const off=(i-3)*36, row=[140*(1-up)+off*Math.cos(tn),off*Math.sin(tn),2*PT+DR+(HIGH-2*PT-DR)*up];
+      return {o:mix(row,[0,h[0]-PL/2,h[1]],dn),ax:ax}; });
+    /* caps: two rows, outside face down. The far row passes over the dowels */
+    const side=CLEAR/2+PT+m.gp+m.gc+CT/2, cu=ease(T,0,.26), cx=ease(T,.14,.46), cd=ease(T,.6,.9), ct=Math.PI/2*ease(T,.2,.5);
+    m.caps=[]; [-1,1].forEach(k=>HOLES.forEach((h,i)=>{
+      const x0=k<0?-215:-95, z0=2*PT+CT/2, z1=HIGH+(k>0?170:0), y0=(i-3)*101.7;
+      m.caps.push({k:k,i:i,o:[x0+(k*side-x0)*cx, y0+(h[0]-PL/2-y0)*cd, (z0+(z1-z0)*cu)*(1-cd)+h[1]*cd], out:[k*Math.sin(ct),0,-Math.cos(ct)]}); }));
+    /* cushions: a pile on the floor, back out of the way of the caps, up and over, then down along the lean of the back */
+    const cz=ease(T,.3,.75), cy=ease(T,.74,1), cb=PILE[1]+BEHIND*ease(T,.2,.56), ds=1-ease(T,2.02,2.66), db=1-ease(T,2.3,2.98);
+    const seatZ=-Math.min(...SEATC.low.map(p=>p[0]*Math.sin(SEATC.flat)+p[1]*Math.cos(SEATC.flat)));
+    m.seat=soft(SEATC,[PILE[0],cb,seatZ],HS*ds,cz,cy); m.back=soft(BACKC,[PILE[0],cb+20,SEAT_T+BACK_T/2+1],HB*db,cz,cy);
+    return m;
+  }
+  function soft(q,pile,lift,cz,cy){ const e=along([q.c[0]-PL/2,q.c[1]],tB,lift);
+    return {q:q,o:[pile[0]*(1-cy),pile[1]+(e[0]-pile[1])*cy,pile[2]+(e[1]-pile[2])*cz],r:q.flat*(1-cy)}; }
+
+  /* ---------- SOLIDS: what is drawn, each a cylinder, a panel or a cushion, with its points on the drawing (q) ---------- */
+  const RING=[]; for(let i=0;i<24;i++) RING.push([Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)]);
+  const EDGE=[]; [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]].forEach(k=>{ for(let i=0;i<=5;i++){ const a=(k[2]+i/5)*Math.PI/2; EDGE.push([k[0]*(PL/2-PR)+PR*Math.cos(a),k[1]*(PH/2-PR)+PR*Math.sin(a)]); } });
+  function around(ax){ const u=Math.abs(ax[2])>.9?[0,1,0]:[0,0,1], k=dot(u,ax), a=add(u,ax,-k), l=Math.hypot(...a), e=a.map(v=>v/l); return [e,[ax[1]*e[2]-ax[2]*e[1],ax[2]*e[0]-ax[0]*e[2],ax[0]*e[1]-ax[1]*e[0]]]; }
+  const ring=(c,ax,r)=>{ const [u,v]=around(ax); return RING.map(k=>add(add(c,u,r*k[0]),v,r*k[1])); };
+  function cyl(kind,c,ax,h,r,x){ const o={kind:kind,c:c,ax:ax,h:h,r:r,n:[ax],x:x}; o.q=ring(add(c,ax,h),ax,r).concat(ring(add(c,ax,-h),ax,r)).map(iso); return o; }
+  const pan=(p,a,y,z)=>[p.o[0]+a*p.c-z*p.s,p.o[1]+y,p.o[2]+a*p.s+z*p.c];
+  function solids(m){
+    const out=[];
+    m.panels.forEach((p,i)=>{ const o={kind:'panel',p:p,i:i,n:[[p.c,0,p.s],[-p.s,0,p.c],[0,1,0]],v:[]};
+      for(const a of [-1,1]) for(const y of [-1,1]) for(const z of [-1,1]) o.v.push(pan(p,a*PT/2,y*PL/2,z*PH/2));
+      o.q=[-1,1].flatMap(a=>EDGE.map(e=>iso(pan(p,a*PT/2,e[0],e[1])))); out.push(o); });
+    m.dowels.forEach((d,i)=>{ out.push(cyl('dowel',d.o,d.ax,CLEAR/2,DR,i));
+      const l=Math.min(TL,m.gp); if(l>.3) [-1,1].forEach(k=>out.push(cyl('thin',add(d.o,d.ax,k*(CLEAR/2+l/2)),d.ax,l/2,TR,{k:k,full:l===TL}))); });
+    m.caps.forEach(c=>{ out.push(cyl('cap',c.o,c.out,CT/2,CR,c)); const l=Math.min(OUTS,m.gc); if(l>.3) out.push(cyl('screw',add(c.o,c.out,-CT/2-l/2),c.out,l/2,SR,c)); });
+    [m.seat,m.back].forEach(k=>{ const s=Math.sin(k.r), c=Math.cos(k.r), at=(x,p)=>[k.o[0]+x,k.o[1]+p[0]*c-p[1]*s,k.o[2]+p[0]*s+p[1]*c], w=CW/2-SOFT;
+      const o={kind:'cushion',at:at,k:k.q,turn:n=>[0,n[0]*c-n[1]*s,n[0]*s+n[1]*c],pad:SOFT,v:[]}; o.n=[[1,0,0]].concat(k.q.ns.map(o.turn));
+      for(const x of [-w,w]) for(const p of k.q.core) o.v.push(at(x,p));
+      o.q=o.v.flatMap(v=>{ const q=iso(v); return RING.map(r=>[q[0]+SOFT*r[0],q[1]+SOFT*r[1]]); }); out.push(o); });
+    for(const o of out) o.b=o.q.reduce((e,q)=>[Math.min(e[0],q[0]),Math.min(e[1],q[1]),Math.max(e[2],q[0]),Math.max(e[3],q[1])],[1e9,1e9,-1e9,-1e9]);
+    return out;
+  }
+  /* which of two is in front: find a flat plane between them. 0 = they do not cover each other */
+  function span(o,n){ if(o.ax){ const c=dot(o.c,n), a=dot(o.ax,n), r=o.h*Math.abs(a)+o.r*Math.sqrt(Math.max(0,1-a*a)); return [c-r,c+r]; }
+    let lo=1e9,hi=-1e9; for(const v of o.v){ const d=dot(v,n); if(d<lo) lo=d; if(d>hi) hi=d; } const p=o.pad||0; return [lo-p,hi+p]; }
+  const TOUCH=1.1;                                                            // mm: cushions press this much into what they rest on, in the CAD too
+  let clash=0, who='';
+  function front(a,b){
+    const ns=a.n.concat(b.n,[[1,0,0],[0,1,0],[0,0,1]]);
+    for(const o of [a,b]) if(o.ax){ const e=b.c&&a.c?add(b.c,a.c,-1):null; if(e){ const k=add(e,o.ax,-dot(e,o.ax)), l=Math.hypot(...k); if(l>1) ns.push(k.map(v=>v/l)); } }   // round against round
+    let r=0, best=-1e9, mixed=false;
+    for(const n of ns){ const p=span(a,n), q=span(b,n), g1=p[0]-q[1], g2=q[0]-p[1], gap=Math.max(g1,g2); best=Math.max(best,gap);
+      if(gap<-TOUCH) continue;
+      const e=dot(n,EYE)*(g1>g2?1:-1); if(Math.abs(e)<1e-6||(r&&Math.sign(e)!==r)){ mixed=true; continue; } r=Math.sign(e); }
+    if(best<-TOUCH&&-best>clash){ clash=-best; who=a.kind+' '+b.kind; }
+    return mixed?0:r;
+  }
+  let loops=0;
+  function sorted(list){
+    const n=list.length, under=list.map(()=>[]), wait=new Array(n).fill(0);
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const a=list[i].b,b=list[j].b; if(a[0]>=b[2]||b[0]>=a[2]||a[1]>=b[3]||b[1]>=a[3]) continue;
+      const f=front(list[i],list[j]); if(f>0){ under[j].push(i); wait[i]++; } else if(f<0){ under[i].push(j); wait[j]++; } }
+    const out=[], done=new Array(n).fill(false);
+    while(out.length<n){ let k=-1; for(let i=0;i<n;i++) if(!done[i]&&wait[i]===0){ k=i; break; }
+      if(k<0){ loops++; k=done.indexOf(false); } done[k]=true; out.push(list[k]); for(const j of under[k]) wait[j]--; }
+    return out;
+  }
+  function extent(T){ const e=[1e9,1e9,-1e9,-1e9]; for(const o of solids(pose(T))){ const b=o.b; e[0]=Math.min(e[0],b[0]); e[1]=Math.min(e[1],b[1]); e[2]=Math.max(e[2],b[2]); e[3]=Math.max(e[3],b[3]); } return e; }
+
+  /* ---------- LAYOUT: logical units, the canvas scales to its width ----------
+     The drawing is as large as the frame lets it be at every point of the movement, and stands on one floor line */
+  let W=940,H=0,F=1,scale=1,X0=0,Y0=0,FIT=[];
+  const STEPS=60, EXT=[]; for(let i=0;i<=STEPS;i++) EXT.push(extent(3*i/STEPS));
+  function solo(){ try{ return parent===window ? null : !!parent.document.querySelector('.cad-hiw.solo-mech'); }catch(e){ return false; } }
+  function resize(){
+    const cssW=canvas.parentElement.clientWidth||940, phone=cssW<640, s=solo();
+    W=phone?470:940; F=Math.max(1,W/cssW);
+    /* the page pulls this frame up under the how-it-works text: 28% beside a 3D model, 13 to 14% alone, 20% stacked on a phone.
+       Nothing is drawn in that band. On its own (no page round it) there is no band. */
+    const topY=s===null?14:s?(phone?72:112):(phone?98:272), high=phone?430:600, wide=phone?430:560;
+    Y0=topY+high; H=Y0+(phone?176:22);
+    /* smoothed along the movement so nothing jerks: the worst case near by (nothing can leave the frame), then an average */
+    const near=(f,best)=>EXT.map((e,i)=>{ let w=f(hold(i-5,0,STEPS)); for(let k=-4;k<=5;k++) w=best(w,f(hold(i+k,0,STEPS))); return w; });
+    const mean=l=>l.map((e,i)=>{ let a=0; for(let k=-5;k<=5;k++) a+=l[hold(i+k,0,STEPS)]; return a/11; });
+    const mid=mean(EXT.map(e=>(e[0]+e[2])/2)), low=mean(near(i=>EXT[i][3],Math.max));
+    const fit=mean(near(i=>Math.min(wide/2/Math.max(mid[i]-EXT[i][0],EXT[i][2]-mid[i]),high/(low[i]-EXT[i][1])),Math.min));
+    FIT=fit.map((f,i)=>[f,mid[i],low[i]]);
+    X0=phone?235:90+Math.max(...FIT.map((f,i)=>f[0]*(EXT[i][2]-EXT[i][0])))/2;   // wide: its widest point starts at 90, the text's left edge
+    CUT=phone?{x:235,y:Y0+90,k:1.35}:{x:752,y:Y0-84,k:1.3};                     // the cut joint: under the drawing on a phone, at its right otherwise. The page cuts the frame off past about 880
+    const dpr=Math.min(window.devicePixelRatio||1,2); let w=Math.round(cssW*dpr), h=Math.round(cssW*H/W*dpr);
+    const MAX=2600000; if(w*h>MAX){ const k=Math.sqrt(MAX/(w*h)); w=Math.round(w*k); h=Math.round(h*k); }
+    canvas.width=w; canvas.height=h; scale=w/W; draw(); postHeight();
+  }
+  let INK,PAPER; const RED='#e2191b';
+  /* the page round it decides if it says so (data-theme), now or later; otherwise the system does */
+  let pageRoot=null; try{ if(parent!==window) pageRoot=parent.document.documentElement; }catch(e){}
+  function setTheme(){ const me=document.documentElement; if(pageRoot){ const v=pageRoot.getAttribute('data-theme'); if(v) me.setAttribute('data-theme',v); else me.removeAttribute('data-theme'); }
+    const t=me.getAttribute('data-theme'), dark=t?t==='dark':darkMQ.matches; INK=dark?'#e9e7e2':'#141414'; PAPER=dark?'#131312':'#ffffff'; }
+  if(parent===window) document.documentElement.classList.add('alone');
+  if(pageRoot&&window.MutationObserver) new MutationObserver(()=>{ setTheme(); draw(); }).observe(pageRoot,{attributes:true,attributeFilter:['data-theme']});
+  setTheme(); if(darkMQ.addEventListener) darkMQ.addEventListener('change',()=>{ setTheme(); draw(); });
+
+  /* ---------- DRAWING ---------- */
+  let T=0, S=1, OX=0, OY=0;
+  const px=q=>[OX+S*q[0],OY+S*q[1]], XY=v=>px(iso(v));
+  function hull(pts){ const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]), x=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+    const half=l=>{ const h=[]; for(const q of l){ while(h.length>1&&x(h[h.length-2],h[h.length-1],q)<=0) h.pop(); h.push(q); } h.pop(); return h; };
+    return half(p).concat(half(p.reverse())); }
+  function path(pts,open){ ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); if(!open) ctx.closePath(); }
+  function body(o,w){ path(hull(o.q).map(px)); ctx.fillStyle=PAPER; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.stroke(); }
+  /* the end of a round part that faces the viewer */
+  const facing=o=>dot(o.ax,EYE)>0?1:-1, end=(o,k,r)=>{ path(ring(add(o.c,o.ax,k*o.h),o.ax,r).map(XY)); };
+  function drawPanel(o,m){
+    const p=o.p, k=dot([p.c,0,p.s],EYE)>0?1:-1, a=k*PT/2; body(o,1.2*F);
+    path(EDGE.map(e=>XY(pan(p,a,e[0],e[1])))); ctx.lineWidth=1.2*F; ctx.stroke();
+    const n=[p.c,0,p.s], hole=(h,d,r)=>path(ring(pan(p,d,h[0]-PL/2,h[1]-PH/2),n,r).map(XY));
+    for(const h of HOLES){ ctx.save(); hole(h,a,HOLE_R); ctx.fillStyle=PAPER; ctx.fill(); ctx.lineWidth=1*F; ctx.stroke(); ctx.clip();
+      const deep=TL-m.gp;                                                       // how much of the thin end is in the hole
+      if(deep>0&&o.i===0){ hole(h,PT/2-deep,TR); ctx.fill(); ctx.stroke(); hole(h,PT/2-deep,INS_R); ctx.stroke(); }
+      else { hole(h,-a,HOLE_R); ctx.lineWidth=.8*F; ctx.stroke(); }
+      ctx.restore(); }
+  }
+  function drawCap(o){ const k=facing(o); body(o,1.1*F); end(o,k,CR); ctx.stroke(); if(k>0){ end(o,k,Math.max(HEAD,2.1*F/S)); ctx.fillStyle=RED; ctx.fill(); } }
+  function drawThin(o){ body(o,1*F); const k=facing(o); if(k===o.x.k){ end(o,k,TR); ctx.stroke(); if(o.x.full){ end(o,k,INS_R); ctx.lineWidth=.8*F; ctx.stroke(); } } }
+  function drawDowel(o){ body(o,1.1*F); end(o,facing(o),DR); ctx.stroke(); }
+  function drawScrew(o){ const a=XY(add(o.c,o.ax,o.h)), b=XY(add(o.c,o.ax,-o.h)); ctx.strokeStyle=RED; ctx.lineWidth=Math.max(1.6*F,2*SR*S); ctx.lineCap='butt'; path([a,b],true); ctx.stroke(); }
+  /* the seam round the large free face, where the face rolls over into the sides; only the part of it that can be seen */
+  function drawCushion(o){
+    body(o,1.2*F); const q=o.k, i=q.top, n=q.ns[i], t=[-n[1],n[0]], A=q.core[i], B=q.core[(i+1)%q.core.length], w=CW/2-SOFT, r=SOFT*Math.SQRT1_2, N=o.turn(n), U=o.turn(t);
+    const pts=[]; [[w,B,0],[-w,B,1],[-w,A,2],[w,A,3]].forEach(c=>{ for(let j=0;j<=6;j++){ const a=(c[2]+j/6)*Math.PI/2, sx=Math.cos(a), sy=Math.sin(a), dir=add([sx,0,0],U,sy);
+      pts.push([XY(add(add(o.at(c[0],c[1]),N,r),dir,r)), dot(add(N,dir,1),EYE)>-.02]); } }); pts.push(pts[0]);
+    ctx.lineWidth=.9*F; ctx.strokeStyle=INK; ctx.beginPath(); let on=false; for(const [q2,see] of pts){ if(!see){ on=false; continue; } on?ctx.lineTo(q2[0],q2[1]):ctx.moveTo(q2[0],q2[1]); on=true; } ctx.stroke();
+  }
+
+  /* ---------- ONE JOINT, CUT THROUGH ----------
+     The left end of a dowel, all sizes to one scale. It closes with the frame; only the gaps are shorter than in the big drawing */
+  let CUT=null;                                                               // {x: the dowel's shoulder, y: its centre line, k: scale}
+  function drawCut(m){
+    if(!CUT) return;
+    const gp=m.gp/GP*30, gc=m.gc/GC*30, k=CUT.k, X=v=>CUT.x+v*k, Y=v=>CUT.y+v*k;
+    const line=(l,open)=>{ path(l.map(q=>[X(q[0]),Y(q[1])]),open); ctx.stroke(); };
+    const ply=(x0,y0,y1)=>{ ctx.globalAlpha=.4; ctx.lineWidth=.7*F; for(let i=1;i<7;i++) line([[x0+PT*i/7,y0],[x0+PT*i/7,y1]],true); ctx.globalAlpha=1; ctx.lineWidth=1.2*F; };
+    ctx.save(); ctx.strokeStyle=INK; ctx.lineWidth=1.2*F; ctx.lineJoin='miter';
+    /* dowel: full size to the shoulder, then the thin end, the insert and the pilot hole */
+    line([[72,-DR],[0,-DR],[0,-TR],[-TL,-TR],[-TL,TR],[0,TR],[0,DR],[72,DR]],true);
+    ctx.lineWidth=.9*F; line([[-TL,-SR],[-TL+PILOT,-SR],[-TL+PILOT,SR],[-TL,SR]],true); line([[-TL,-INS_R],[-TL+INS_L,-INS_R],[-TL+INS_L,INS_R],[-TL,INS_R]],true);
+    /* panel, broken off above and below */
+    const p0=-gp-PT; ctx.lineWidth=1.2*F;
+    for(const f of [-1,1]){ ply(p0,f*HOLE_R,f*42); line([[p0,f*42],[p0,f*HOLE_R],[p0+PT,f*HOLE_R],[p0+PT,f*42]],true); }
+    /* cap and screw */
+    const c0=p0-gc-CT; for(const f of [-1,1]){ ply(c0,f*6.5,f*CR); line([[c0,f*HEAD],[c0,f*CR],[c0+CT,f*CR],[c0+CT,f*3.25],[c0+2.3,f*3.25]],true); }
+    path([[c0,-HEAD],[c0+HEAD-SR,-SR],[c0+SL,-SR],[c0+SL,SR],[c0+HEAD-SR,SR],[c0,HEAD]].map(q=>[X(q[0]),Y(q[1])])); ctx.fillStyle=RED; ctx.fill();
+    ctx.fillStyle=INK; ctx.font=(8.5*F)+'px "OCR-B Local","OCR B",monospace'; ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+    ctx.globalAlpha=.62; ctx.fillText('ONE JOINT, CUT THROUGH',X(72),Y(42)+20*F);
+    ctx.restore();
+  }
+  const DRAW={panel:drawPanel,cap:drawCap,thin:drawThin,dowel:drawDowel,screw:drawScrew,cushion:drawCushion};
+  function draw(){
+    if(!FIT.length) return;
+    const f=hold(T/3,0,1)*STEPS, i=Math.min(STEPS-1,Math.floor(f)), k=f-i, a=FIT[i], b=FIT[i+1], at=n=>a[n]+(b[n]-a[n])*k;
+    S=at(0); OX=X0-S*at(1); OY=Y0-S*at(2);
+    ctx.setTransform(scale,0,0,scale,0,0); ctx.clearRect(0,0,W,H);
+    const m=pose(T); drawCut(m);
+    for(const o of sorted(solids(m))) DRAW[o.kind](o,m);
+  }
+
+  /* ---------- WORDS ---------- */
+  const COPY=[
+    'Two plywood panels, seven dowels and fourteen end caps lie in one flat stack. The two cushions are loose.',
+    'Each dowel steps down from 1.25 in to 1 in at both ends. The thin end enters the panel, the step stops against it.',
+    'Fourteen hex screws clamp the panels between the caps and the steps. The frame holds with no glue and no hidden brackets.',
+    'The seat rests on four dowels and the back leans on two, both snug between the panels. Every part comes off again.'
+  ], SAY=['Flat stack','Parts apart','Frame clamped, cushions above','The chair'];
+  let shown=-1, goal=0;
+  function describe(){
+    const n=Math.round(goal); if(n!==shown){ shown=n; descEl.textContent=COPY[n]; postHeight(); }
+    const v=String(Math.round(goal/3*100)); if(canvas.getAttribute('aria-valuenow')!==v||!canvas.hasAttribute('aria-valuetext')) { canvas.setAttribute('aria-valuenow',v); canvas.setAttribute('aria-valuetext',SAY[n]+(Math.abs(goal-n)<.02?'':', '+v+' percent of the way')); }
+    stops.forEach(b=>{ const on=String(Math.abs(+b.dataset.t-goal)<.02); if(b.getAttribute('aria-pressed')!==on) b.setAttribute('aria-pressed',on); });
+  }
+
+  /* ---------- LOOP: a spring with a top speed; draws only while something moves ---------- */
+  let v=0, dragging=false, running=false, visible=true, last=0;
+  function frame(now){
+    if(!visible){ running=false; return; }
+    const dt=hold((now-last)/1000,0,.1); last=now;
+    if(reduceMQ.matches){ T=goal; v=0; }
+    else { const w=dragging?30:7, n=Math.max(1,Math.ceil(dt*240)), h=dt/n;
+      for(let i=0;i<n;i++){ v+=(w*w*(goal-T)-2*w*v)*h; if(!dragging){ const top=T<1?.62:1; v=hold(v,-top,top); } T+=v*h; }
+      if(Math.abs(goal-T)<.0008&&Math.abs(v)<.01){ T=goal; v=0; } }
+    draw();
+    if(!dragging&&T===goal){ running=false; return; }
+    requestAnimationFrame(frame);
+  }
+  function wake(){ if(!running&&visible){ running=true; last=performance.now(); requestAnimationFrame(frame); } }
+  function go(t){ goal=hold(t,0,3); describe(); wake(); }
+
+  /* ---------- CONTROLS ---------- */
+  $('stops').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) go(+b.dataset.t); });
+  canvas.addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return;
+    const k=e.key, d={ArrowRight:.1,ArrowUp:.1,ArrowLeft:-.1,ArrowDown:-.1}[k], j={PageUp:1,PageDown:-1}[k];
+    if(d) go(Math.round((goal+d)*10)/10); else if(j) go(j>0?Math.floor(goal+1.001):Math.ceil(goal-1.001)); else if(k==='Home') go(0); else if(k==='End') go(3); else return;
+    e.preventDefault(); });
+  /* drag: right or down brings it together, left or up takes it apart. The first few pixels choose which */
+  const REACH=()=>(W<900?150:210);                                              // logical units of drag for one stop
+  let grab=null;
+  canvas.addEventListener('pointerdown',e=>{ if(e.button||grab) return; grab={x:e.clientX,y:e.clientY,t:T,id:e.pointerId,ax:''}; try{ canvas.setPointerCapture(e.pointerId); }catch(x){} });
+  canvas.addEventListener('pointermove',e=>{ if(!grab||e.pointerId!==grab.id) return;
+    const dx=e.clientX-grab.x, dy=e.clientY-grab.y;
+    if(!grab.ax){ if(Math.hypot(dx,dy)<5) return; grab.ax=Math.abs(dx)>=Math.abs(dy)?'x':'y'; grab.x=e.clientX; grab.y=e.clientY; grab.t=T; dragging=true; v=0; go(T); canvas.classList.add('drag'); return; }   // caught mid-movement it stops in the hand
+    const px=W/canvas.getBoundingClientRect().width; go(grab.t+(grab.ax==='x'?dx:dy)*px/REACH()); });
+  const drop=e=>{ if(!grab||e.pointerId!==grab.id) return; const g=grab; grab=null; dragging=false; canvas.classList.remove('drag');
+    if(g.ax){ const t=hold(goal+v*.12,0,3), n=Math.round(t); go(Math.abs(t-n)<.16?n:t); }           // glides on a little; a stop near by catches it
+    else if(e.type==='pointerup') go(goal>2.98?0:Math.floor(goal+1.02)); };                           // a plain click: the next stop
+  canvas.addEventListener('pointerup',drop); canvas.addEventListener('pointercancel',drop); canvas.addEventListener('lostpointercapture',drop);
+
+  /* ---------- THE PAGE ROUND IT ---------- */
+  function postHeight(){ if(window.parent!==window) window.parent.postMessage({type:'mechHeight',height:Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)},'*'); }
+  let onScreen=true; const vis=()=>{ visible=onScreen&&!document.hidden; if(visible){ draw(); if(T!==goal) wake(); } };
+  window.addEventListener('message',ev=>{ const d=ev.data; if(d&&d.type==='mechVisible'){ onScreen=!!d.visible; vis(); } });
+  document.addEventListener('visibilitychange',vis);
+  window.addEventListener('resize',resize);
+  describe(); resize();
+  if(window.FontFace&&document.fonts){ const f=new FontFace('OCR-B Local','url("'+BASE+'fonts/ocr-b.woff2") format("woff2")'); document.fonts.add(f); f.load().then(()=>{ draw(); postHeight(); },()=>{}); }
+  window.addEventListener('load',resize);
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  const sc=document.createElement('script'); sc.src=BASE+'js/mech-touch.js?v=4'; document.body.appendChild(sc);
+  if(/[?&]debug/.test(location.search)) window.NEB={set(t){ T=goal=t; v=0; describe(); draw(); },
+    check(){ let bad=[]; for(let i=0;i<=600;i++){ clash=0; loops=0; who=''; const l=solids(pose(i/200)); for(let a=0;a<l.length;a++) for(let b=a+1;b<l.length;b++) front(l[a],l[b]); sorted(l); if(clash>TOUCH||loops) bad.push([i/200,+clash.toFixed(1),who,loops]); } draw(); return bad; },
+    get T(){ return T; }, get fit(){ return [X0,Y0,H,FIT.map((f,i)=>[+f[0].toFixed(3),+(Y0-f[0]*(f[2]-EXT[i][1])).toFixed(0),+(X0+f[0]*(EXT[i][0]-f[1])).toFixed(0),+(X0+f[0]*(EXT[i][2]-f[1])).toFixed(0)])]; }, SEAT:SEAT, BACK:BACK};
+})();
+</script>
+</body>
+</html>
